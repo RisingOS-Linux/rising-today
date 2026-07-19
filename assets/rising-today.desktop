@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rising Today
+Name[en]=Rising Today
+Comment=Panel de inicio de RisingOS
+Comment[en]=RisingOS home dashboard
+Exec=rising-today
+Icon=rising-today
+Terminal=false
+Categories=Utility;

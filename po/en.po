@@ -1,0 +1,79 @@
+# English translations for PACKAGE package.
+# Copyright (C) 2026 THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-07-18 21:35-0300\n"
+"PO-Revision-Date: 2026-07-18 21:35-0300\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/rising_today/modules/calendar.py:16
+msgid "Sin proveedor de calendario configurado."
+msgstr "Sin proveedor de calendario configurado."
+
+#: src/rising_today/modules/mail.py:16
+msgid "Sin cuenta de correo configurada."
+msgstr "Sin cuenta de correo configurada."
+
+#: src/rising_today/modules/tasks.py:17
+msgid "Sin integración de tareas configurada."
+msgstr "Sin integración de tareas configurada."
+
+#: src/rising_today/modules/weather.py:62
+#, python-brace-format
+msgid "Hoy lloverá alrededor de las {0}hs. No olvides paraguas ☂"
+msgstr "Hoy lloverá alrededor de las {0}hs. No olvides paraguas ☂"
+
+#: src/rising_today/modules/weather.py:66
+msgid "Día caluroso, hidratate bien."
+msgstr "Día caluroso, hidratate bien."
+
+#: src/rising_today/modules/weather.py:68
+msgid "Día frío, abrigate."
+msgstr "Día frío, abrigate."
+
+#: src/rising_today/modules/weather.py:69
+msgid "Buen día para tus planes de hoy."
+msgstr "Buen día para tus planes de hoy."
+
+#: src/rising_today/ui/window.py:27
+msgid "Rising Today"
+msgstr "Rising Today"
+
+#: src/rising_today/ui/window.py:39
+msgid "Ahora"
+msgstr "Ahora"
+
+#: src/rising_today/ui/window.py:40
+msgid "Agenda"
+msgstr "Agenda"
+
+#: src/rising_today/ui/window.py:41
+msgid "Noticias"
+msgstr "Noticias"
+
+#: src/rising_today/ui/window.py:42
+msgid "Notas y correo"
+msgstr "Notas y correo"
+
+#: src/rising_today/ui/window.py:64
+msgid "Cargando clima..."
+msgstr "Cargando clima..."
+
+#: src/rising_today/ui/window.py:71
+msgid "Cargando citas..."
+msgstr "Cargando citas..."
+
+#: src/rising_today/ui/window.py:72
+msgid "Cargando tareas..."
+msgstr "Cargando tareas..."

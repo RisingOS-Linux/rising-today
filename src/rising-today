@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""
+Rising Today — panel de inicio / dashboard de escritorio de RisingOS.
+
+Proceso único: arranca al abrir la ventana, termina al cerrarla (sin
+daemon en background). Cada columna corre su propio módulo en un thread
+daemon aparte (ver module_base.py / module_manager.py) — GTK4 se importa
+únicamente en este proceso, nunca en un background daemon.
+"""
+
+import os
+import sys
+
+if os.path.realpath(__file__) == "/usr/bin/rising-today":
+    sys.path.insert(0, "/usr/lib")
+else:
+    sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk, Gio
+
+from rising_today.ui.window import RisingTodayWindow
+
+
+class RisingTodayApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(
+            application_id="com.risingarrow.rising-today",
+            flags=Gio.ApplicationFlags.FLAGS_NONE,
+        )
+        self.window = None
+
+    def do_activate(self):
+        if self.window is None:
+            self.window = RisingTodayWindow(application=self)
+        self.window.present()
+
+
+def main():
+    app = RisingTodayApp()
+    return app.run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

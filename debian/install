@@ -1,0 +1,7 @@
+src/rising-today usr/bin
+src/rising_today/*.py usr/lib/rising_today
+src/rising_today/modules/*.py usr/lib/rising_today/modules
+src/rising_today/ui/*.py usr/lib/rising_today/ui
+assets/rising-today.desktop usr/share/applications
+assets/icons/rising-today.svg usr/share/icons/hicolor/scalable/apps
+locale/en/LC_MESSAGES/rising-today.mo usr/share/locale/en/LC_MESSAGES

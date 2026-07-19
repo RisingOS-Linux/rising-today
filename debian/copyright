@@ -1,0 +1,7 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: rising-today
+Source: https://github.com/RisingOS-Linux/rising-today
+
+Files: *
+Copyright: 2026 Francisco Galaso <franciscogalaso@rising-arrow.com>
+License: GPL-3+
