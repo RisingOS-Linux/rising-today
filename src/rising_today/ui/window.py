@@ -1,5 +1,6 @@
 import sys
 import threading
+import webbrowser
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -15,6 +16,8 @@ from rising_today.modules.tasks import TasksModule
 from rising_today.modules.news import NewsModule
 from rising_today.modules.notes import NotesModule
 from rising_today.modules.mail import MailModule
+from rising_today.api.google_mail import thread_url
+from rising_today.mail_client import launch_mail_client
 
 DEFAULT_LAT = -24.7859
 DEFAULT_LON = -65.4117
@@ -87,9 +90,15 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
 
         self.notes_view = Gtk.TextView()
         self.notes_view.set_vexpand(True)
+        self.mail_open_client_button = Gtk.Button(label=_("Abrir cliente de correo"))
+        self.mail_open_client_button.connect("clicked", self._on_open_mail_client_clicked)
+        self.mail_status_label = Gtk.Label(label="")
+        self.mail_status_label.set_wrap(True)
         self.mail_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.col4.append(self.notes_view)
         self.col4.append(self.mail_box)
+        self.col4.append(self.mail_open_client_button)
+        self.col4.append(self.mail_status_label)
 
     def _register_modules(self):
         self.manager.register(ClockModule, self._render_clock)
@@ -166,7 +175,45 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.tasks_box.append(Gtk.Label(label=text, wrap=True, xalign=0))
 
     def _render_mail(self, data):
-        pass  # TODO proxima sesion: capa de auth + lista de mensajes
+        self._clear_box(self.mail_box)
+
+        if not data.get("configured"):
+            self.mail_box.append(Gtk.Label(label=data.get("message", ""), wrap=True, xalign=0))
+            return
+
+        messages = data.get("messages", [])
+        if not messages:
+            self.mail_box.append(
+                Gtk.Label(label=data.get("message") or _("Sin correos nuevos."), wrap=True, xalign=0)
+            )
+            return
+
+        for msg in messages:
+            button = Gtk.Button()
+            label_text = "{0}\n{1} \u2014 {2}".format(msg["subject"], msg["sender"], msg["time"])
+            label = Gtk.Label(label=label_text, wrap=True, xalign=0)
+            button.set_child(label)
+            button.connect("clicked", self._make_mail_click_handler(msg["thread_id"]))
+            self.mail_box.append(button)
+
+    def _make_mail_click_handler(self, thread_id):
+        # Al hacer click se abre el hilo en Gmail web (cliente externo);
+        # Rising Today nunca muestra el cuerpo del correo (fuera de
+        # alcance del v1, y coherente con el scope gmail.metadata).
+        def _handler(button):
+            webbrowser.open(thread_url(thread_id))
+        return _handler
+
+    def _on_open_mail_client_clicked(self, button):
+        # Solo lanza el cliente de correo default del sistema (ej.
+        # Thunderbird) en su estado normal de arranque -- no hay forma
+        # portable de abrir un correo puntual en un cliente generico.
+        if launch_mail_client():
+            self.mail_status_label.set_label("")
+        else:
+            self.mail_status_label.set_label(
+                _("No se encontró un cliente de correo instalado/configurado.")
+            )
 
     def _clear_box(self, box):
         child = box.get_first_child()
