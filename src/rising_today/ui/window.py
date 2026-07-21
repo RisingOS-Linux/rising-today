@@ -1,8 +1,9 @@
 import sys
+import threading
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import Gtk, GLib
 
 from rising_today.i18n import _
 from rising_today.module_manager import ModuleManager
@@ -15,8 +16,6 @@ from rising_today.modules.news import NewsModule
 from rising_today.modules.notes import NotesModule
 from rising_today.modules.mail import MailModule
 
-# Salta, Argentina — default hasta que haya UI de configuracion de
-# ubicacion (etapa siguiente).
 DEFAULT_LAT = -24.7859
 DEFAULT_LON = -65.4117
 
@@ -58,7 +57,6 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         return box
 
     def _build_widgets(self):
-        # Columna 1
         self.clock_label = Gtk.Label(label="--:--")
         self.date_label = Gtk.Label(label="")
         self.weather_label = Gtk.Label(label=_("Cargando clima..."))
@@ -67,17 +65,23 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         for w in (self.clock_label, self.date_label, self.weather_label, self.launchers_box):
             self.col1.append(w)
 
-        # Columna 2 (placeholders — pendiente de auth OAuth)
         self.calendar_label = Gtk.Label(label=_("Cargando citas..."))
+        self.calendar_label.set_wrap(True)
+        self.calendar_events_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.google_connect_button = Gtk.Button(label=_("Conectar Google"))
+        self.google_connect_button.connect("clicked", self._on_connect_google_clicked)
         self.tasks_label = Gtk.Label(label=_("Cargando tareas..."))
-        for w in (self.calendar_label, self.tasks_label):
+        for w in (
+            self.calendar_label,
+            self.calendar_events_box,
+            self.google_connect_button,
+            self.tasks_label,
+        ):
             self.col2.append(w)
 
-        # Columna 3
         self.news_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.col3.append(self.news_box)
 
-        # Columna 4
         self.notes_view = Gtk.TextView()
         self.notes_view.set_vexpand(True)
         self.mail_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -90,7 +94,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             WeatherModule, self._render_weather,
             latitude=DEFAULT_LAT, longitude=DEFAULT_LON,
         )
-        self.manager.register(CalendarModule, self._render_calendar)
+        self.calendar_module = self.manager.register(CalendarModule, self._render_calendar)
         self.manager.register(TasksModule, self._render_tasks)
         self.manager.register(NewsModule, self._render_news)
         self.manager.register(MailModule, self._render_mail)
@@ -118,7 +122,26 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.weather_label.set_label(msg)
 
     def _render_calendar(self, data):
-        self.calendar_label.set_label(data.get("message", ""))
+        self._clear_box(self.calendar_events_box)
+
+        if not data.get("configured"):
+            self.google_connect_button.set_visible(True)
+            self.calendar_label.set_label(data.get("message", ""))
+            return
+
+        self.google_connect_button.set_visible(False)
+        events = data.get("events", [])
+        if not events:
+            self.calendar_label.set_label(data.get("message") or _("Sin citas para hoy."))
+            return
+
+        self.calendar_label.set_label("")
+        for event in events:
+            if event["all_day"]:
+                text = event["summary"]
+            else:
+                text = "{0} \u2014 {1}".format(event["start"], event["summary"])
+            self.calendar_events_box.append(Gtk.Label(label=text, wrap=True, xalign=0))
 
     def _render_tasks(self, data):
         self.tasks_label.set_label(data.get("message", ""))
@@ -143,12 +166,31 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         for entry in data:
             self.launchers_box.append(Gtk.Label(label=entry["label"], xalign=0))
 
+    def _on_connect_google_clicked(self, button):
+        button.set_sensitive(False)
+        button.set_label(_("Abriendo navegador..."))
+        threading.Thread(target=self._connect_google_thread, daemon=True).start()
+
+    def _connect_google_thread(self):
+        try:
+            self.calendar_module.connect_google()
+        except Exception as exc:
+            GLib.idle_add(self._on_connect_google_error, str(exc))
+            return
+        GLib.idle_add(self._on_connect_google_success)
+
+    def _on_connect_google_success(self):
+        self.google_connect_button.set_label(_("Conectado \u2713"))
+        self.google_connect_button.set_sensitive(True)
+
+    def _on_connect_google_error(self, message):
+        self.google_connect_button.set_sensitive(True)
+        self.google_connect_button.set_label(_("Conectar Google"))
+        self.calendar_label.set_label(_("No se pudo conectar: {0}").format(message))
+
     def _on_close_request(self, *args):
         self.manager.stop_all()
         self.launchers_module.stop()
         self.notes_module.stop()
-        # Unica garantia real de liberar memoria (ver lecciones de
-        # arquitectura): terminar el proceso completo, no confiar en
-        # destroy() de GTK4.
         sys.exit(0)
         return False

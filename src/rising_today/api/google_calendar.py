@@ -1,0 +1,74 @@
+"""
+Llamadas de solo lectura a Google Calendar API v3.
+
+v1 consulta unicamente el calendario primario ("primary") del usuario —
+mostrar eventos de TODOS los calendarios a los que tiene acceso (via
+calendarList) queda para una iteracion siguiente, una vez validado que
+esto anda bien de punta a punta.
+"""
+
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, time as dtime
+
+EVENTS_ENDPOINT = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
+
+
+class GoogleApiError(Exception):
+    pass
+
+
+def _today_bounds_iso():
+    """
+    Devuelve (timeMin, timeMax) en RFC3339 para el dia de hoy completo,
+    en la zona horaria local del sistema.
+    """
+    now = datetime.now().astimezone()
+    start = datetime.combine(now.date(), dtime.min, tzinfo=now.tzinfo)
+    end = datetime.combine(now.date(), dtime.max, tzinfo=now.tzinfo)
+    return start.isoformat(), end.isoformat()
+
+
+def fetch_todays_events(access_token, timeout=10):
+    """
+    Devuelve una lista de dicts {"summary", "start", "all_day"} con los
+    eventos de hoy del calendario primario, ordenados por hora de inicio.
+    Lanza GoogleApiError si la API responde con error (401/403/etc.) —
+    el modulo que llama a esto decide como degradar (no romper la UI).
+    """
+    time_min, time_max = _today_bounds_iso()
+    params = {
+        "timeMin": time_min,
+        "timeMax": time_max,
+        "singleEvents": "true",
+        "orderBy": "startTime",
+    }
+    url = EVENTS_ENDPOINT + "?" + urllib.parse.urlencode(params)
+
+    request = urllib.request.Request(
+        url, headers={"Authorization": "Bearer {0}".format(access_token)}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise GoogleApiError(
+            "Google Calendar respondio {0}: {1}".format(exc.code, body)
+        )
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        raise GoogleApiError("No se pudo contactar Google Calendar: {0}".format(exc))
+
+    events = []
+    for item in payload.get("items", []):
+        summary = item.get("summary", "(sin título)")
+        start_info = item.get("start", {})
+        if "dateTime" in start_info:
+            dt = datetime.fromisoformat(start_info["dateTime"])
+            events.append({"summary": summary, "start": dt.strftime("%H:%M"), "all_day": False})
+        elif "date" in start_info:
+            events.append({"summary": summary, "start": None, "all_day": True})
+
+    return events

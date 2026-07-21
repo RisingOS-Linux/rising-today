@@ -53,18 +53,29 @@ class BaseModule:
         """Señala al thread que corte el loop (se llama al cerrar la ventana)."""
         self._stop_event.set()
 
+    def refresh_now(self):
+        """
+        Fuerza un fetch inmediato en un thread aparte, sin esperar al
+        proximo ciclo del loop normal. Util para refrescar un modulo
+        justo despues de un evento externo (ej. login exitoso a Google).
+        """
+        threading.Thread(target=self._fetch_once, daemon=True).start()
+
+    def _fetch_once(self):
+        try:
+            data = self.fetch()
+            if data is not None:
+                self._cache = data
+                self._on_update(self, self._cache)
+        except Exception:
+            # Un módulo roto nunca debe tirar abajo el proceso ni a los
+            # demás módulos — loguear a stderr y seguir con el cache.
+            print("[rising-today] modulo '{0}' fallo:".format(self.name))
+            traceback.print_exc()
+
     def _run(self):
         while not self._stop_event.is_set():
-            try:
-                data = self.fetch()
-                if data is not None:
-                    self._cache = data
-                    self._on_update(self, self._cache)
-            except Exception:
-                # Un módulo roto nunca debe tirar abajo el proceso ni a los
-                # demás módulos — loguear a stderr y seguir con el cache.
-                print("[rising-today] modulo '{0}' fallo:".format(self.name))
-                traceback.print_exc()
+            self._fetch_once()
             if self.refresh_interval is None:
                 break
             self._stop_event.wait(self.refresh_interval)
