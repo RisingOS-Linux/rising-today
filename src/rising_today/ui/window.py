@@ -71,11 +71,14 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.google_connect_button = Gtk.Button(label=_("Conectar Google"))
         self.google_connect_button.connect("clicked", self._on_connect_google_clicked)
         self.tasks_label = Gtk.Label(label=_("Cargando tareas..."))
+        self.tasks_label.set_wrap(True)
+        self.tasks_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         for w in (
             self.calendar_label,
             self.calendar_events_box,
             self.google_connect_button,
             self.tasks_label,
+            self.tasks_box,
         ):
             self.col2.append(w)
 
@@ -144,7 +147,23 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.calendar_events_box.append(Gtk.Label(label=text, wrap=True, xalign=0))
 
     def _render_tasks(self, data):
-        self.tasks_label.set_label(data.get("message", ""))
+        self._clear_box(self.tasks_box)
+
+        if not data.get("configured"):
+            self.tasks_label.set_label(data.get("message", ""))
+            return
+
+        tasks = data.get("tasks", [])
+        if not tasks:
+            self.tasks_label.set_label(data.get("message") or _("Sin tareas para hoy."))
+            return
+
+        self.tasks_label.set_label("")
+        for task in tasks:
+            text = "\u2022 " + task["title"]
+            if task.get("notes"):
+                text += "\n   {0}".format(task["notes"])
+            self.tasks_box.append(Gtk.Label(label=text, wrap=True, xalign=0))
 
     def _render_mail(self, data):
         pass  # TODO proxima sesion: capa de auth + lista de mensajes
