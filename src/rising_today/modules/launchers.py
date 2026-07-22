@@ -2,6 +2,7 @@ import os
 import sqlite3
 
 from rising_today.module_base import BaseModule
+from rising_today.desktop_apps import default_curated_launchers
 
 DB_PATH = os.path.expanduser("~/.local/share/rising-today/launchers.db")
 
@@ -19,6 +20,7 @@ class LaunchersModule(BaseModule):
         super().__init__(on_update)
         os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
         self._init_db()
+        self._seed_defaults_if_empty()
 
     def _init_db(self):
         with sqlite3.connect(DB_PATH) as conn:
@@ -38,12 +40,25 @@ class LaunchersModule(BaseModule):
         with sqlite3.connect(DB_PATH) as conn:
             rows = conn.execute(
                 "SELECT desktop_id, label, exec_cmd, icon, use_count "
-                "FROM launchers ORDER BY use_count DESC, label ASC"
+                "FROM launchers ORDER BY label ASC"
             ).fetchall()
         return [
             {"id": r[0], "label": r[1], "exec": r[2], "icon": r[3], "uses": r[4]}
             for r in rows
         ]
+
+    def _seed_defaults_if_empty(self):
+        """
+        Solo en el primer arranque (tabla vacia): precarga navegador,
+        terminal, gestor de archivos y editor de texto ya instalados,
+        para que la columna no arranque vacia. Nunca inventa apps que
+        no existen en el sistema.
+        """
+        with sqlite3.connect(DB_PATH) as conn:
+            count = conn.execute("SELECT COUNT(*) FROM launchers").fetchone()[0]
+        if count == 0:
+            for app in default_curated_launchers():
+                self.add_launcher(app["id"], app["name"], app["exec"], app["icon"])
 
     def add_launcher(self, desktop_id, label, exec_cmd, icon=None):
         with sqlite3.connect(DB_PATH) as conn:
@@ -52,6 +67,11 @@ class LaunchersModule(BaseModule):
                 "VALUES (?, ?, ?, ?)",
                 (desktop_id, label, exec_cmd, icon),
             )
+        self._notify_refresh()
+
+    def remove_launcher(self, desktop_id):
+        with sqlite3.connect(DB_PATH) as conn:
+            conn.execute("DELETE FROM launchers WHERE desktop_id = ?", (desktop_id,))
         self._notify_refresh()
 
     def register_use(self, desktop_id):

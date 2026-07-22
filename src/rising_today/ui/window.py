@@ -18,6 +18,7 @@ from rising_today.modules.notes import NotesModule
 from rising_today.modules.mail import MailModule
 from rising_today.api.google_mail import thread_url
 from rising_today.mail_client import launch_mail_client
+from rising_today.desktop_apps import list_installed_apps, launch_app
 
 DEFAULT_LAT = -24.7859
 DEFAULT_LON = -65.4117
@@ -64,8 +65,20 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.date_label = Gtk.Label(label="")
         self.weather_label = Gtk.Label(label=_("Cargando clima..."))
         self.weather_label.set_wrap(True)
-        self.launchers_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        for w in (self.clock_label, self.date_label, self.weather_label, self.launchers_box):
+        self.launchers_box = Gtk.FlowBox()
+        self.launchers_box.set_selection_mode(Gtk.SelectionMode.NONE)
+        self.launchers_box.set_max_children_per_line(6)
+        self.launchers_box.set_row_spacing(8)
+        self.launchers_box.set_column_spacing(8)
+        self.add_launcher_button = Gtk.Button(label=_("+ Agregar lanzador"))
+        self.add_launcher_button.connect("clicked", self._on_add_launcher_clicked)
+        for w in (
+            self.clock_label,
+            self.date_label,
+            self.weather_label,
+            self.launchers_box,
+            self.add_launcher_button,
+        ):
             self.col1.append(w)
 
         self.calendar_label = Gtk.Label(label=_("Cargando citas..."))
@@ -230,7 +243,99 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
     def _render_launchers(self, data):
         self._clear_box(self.launchers_box)
         for entry in data:
-            self.launchers_box.append(Gtk.Label(label=entry["label"], xalign=0))
+            overlay = Gtk.Overlay()
+
+            icon_button = Gtk.Button()
+            icon_button.add_css_class("flat")
+            icon_button.set_tooltip_text(entry["label"])
+            icon_image = Gtk.Image.new_from_icon_name(entry.get("icon") or "application-x-executable")
+            icon_image.set_pixel_size(40)
+            icon_button.set_child(icon_image)
+            icon_button.connect(
+                "clicked", self._make_launcher_click_handler(entry["id"], entry["exec"])
+            )
+            overlay.set_child(icon_button)
+
+            remove_button = Gtk.Button()
+            remove_label = Gtk.Label()
+            remove_label.set_markup('<span color="#ff6a3d"><b>\u2212</b></span>')
+            remove_button.set_child(remove_label)
+            remove_button.add_css_class("circular")
+            remove_button.set_halign(Gtk.Align.END)
+            remove_button.set_valign(Gtk.Align.START)
+            remove_button.set_visible(False)
+            remove_button.connect("clicked", self._make_launcher_remove_handler(entry["id"]))
+            overlay.add_overlay(remove_button)
+
+            # Mostrar/ocultar el boton de sacar solo mientras el mouse
+            # esta encima del icono -- asi el grid queda limpio en reposo.
+            motion = Gtk.EventControllerMotion()
+            motion.connect("enter", lambda ctl, x, y, btn=remove_button: btn.set_visible(True))
+            motion.connect("leave", lambda ctl, btn=remove_button: btn.set_visible(False))
+            overlay.add_controller(motion)
+
+            self.launchers_box.insert(overlay, -1)
+
+    def _make_launcher_click_handler(self, desktop_id, exec_cmd):
+        def _handler(button):
+            if launch_app(exec_cmd):
+                self.launchers_module.register_use(desktop_id)
+        return _handler
+
+    def _make_launcher_remove_handler(self, desktop_id):
+        def _handler(button):
+            self.launchers_module.remove_launcher(desktop_id)
+        return _handler
+
+    def _on_add_launcher_clicked(self, button):
+        dialog = Gtk.Window(transient_for=self, modal=True)
+        dialog.set_title(_("Agregar lanzador"))
+        dialog.set_default_size(400, 500)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        root.set_margin_top(12)
+        root.set_margin_bottom(12)
+        root.set_margin_start(12)
+        root.set_margin_end(12)
+        dialog.set_child(root)
+
+        search_entry = Gtk.SearchEntry()
+        search_entry.set_placeholder_text(_("Buscar aplicación..."))
+        root.append(search_entry)
+
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_vexpand(True)
+        list_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        scrolled.set_child(list_box)
+        root.append(scrolled)
+
+        apps = list_installed_apps()
+
+        def populate(filter_text=""):
+            self._clear_box(list_box)
+            filter_lower = filter_text.lower()
+            for app in apps:
+                if filter_lower and filter_lower not in app["name"].lower():
+                    continue
+                row_content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+                if app.get("icon"):
+                    row_content.append(Gtk.Image.new_from_icon_name(app["icon"]))
+                row_content.append(Gtk.Label(label=app["name"], xalign=0))
+                row_button = Gtk.Button()
+                row_button.set_child(row_content)
+                row_button.connect("clicked", self._make_add_launcher_handler(app, dialog))
+                list_box.append(row_button)
+
+        populate()
+        search_entry.connect("search-changed", lambda entry: populate(entry.get_text()))
+
+        dialog.present()
+
+    def _make_add_launcher_handler(self, app, dialog):
+        def _handler(button):
+            self.launchers_module.add_launcher(app["id"], app["name"], app["exec"], app["icon"])
+            dialog.close()
+        return _handler
 
     def _on_connect_google_clicked(self, button):
         button.set_sensitive(False)
