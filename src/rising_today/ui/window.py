@@ -13,7 +13,7 @@ from rising_today.modules.weather import WeatherModule
 from rising_today.modules.launchers import LaunchersModule
 from rising_today.modules.calendar import CalendarModule
 from rising_today.modules.tasks import TasksModule
-from rising_today.modules.news import NewsModule
+from rising_today.modules.news import NewsModule, FeedValidationError
 from rising_today.modules.notes import NotesModule
 from rising_today.modules.mail import MailModule
 from rising_today.api.google_mail import thread_url
@@ -99,7 +99,10 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.col2.append(w)
 
         self.news_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.manage_feeds_button = Gtk.Button(label=_("Fuentes RSS"))
+        self.manage_feeds_button.connect("clicked", self._on_manage_feeds_clicked)
         self.col3.append(self.news_box)
+        self.col3.append(self.manage_feeds_button)
 
         self.notes_view = Gtk.TextView()
         self.notes_view.set_vexpand(True)
@@ -121,7 +124,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         )
         self.calendar_module = self.manager.register(CalendarModule, self._render_calendar)
         self.manager.register(TasksModule, self._render_tasks)
-        self.manager.register(NewsModule, self._render_news)
+        self.news_module = self.manager.register(NewsModule, self._render_news)
         self.manager.register(MailModule, self._render_mail)
 
         self.launchers_module = LaunchersModule(
@@ -238,7 +241,109 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
     def _render_news(self, data):
         self._clear_box(self.news_box)
         for entry in data:
-            self.news_box.append(Gtk.Label(label=entry["title"], wrap=True, xalign=0))
+            button = Gtk.Button()
+            button.add_css_class("flat")
+            label = Gtk.Label(label=entry["title"], wrap=True, xalign=0)
+            button.set_child(label)
+            if entry.get("link"):
+                button.connect("clicked", self._make_news_click_handler(entry["link"]))
+            else:
+                button.set_sensitive(False)
+            self.news_box.append(button)
+
+    def _make_news_click_handler(self, link):
+        def _handler(button):
+            webbrowser.open(link)
+        return _handler
+
+    def _on_manage_feeds_clicked(self, button):
+        dialog = Gtk.Window(transient_for=self, modal=True)
+        dialog.set_title(_("Fuentes RSS"))
+        dialog.set_default_size(420, 420)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        root.set_margin_top(12)
+        root.set_margin_bottom(12)
+        root.set_margin_start(12)
+        root.set_margin_end(12)
+        dialog.set_child(root)
+
+        root.append(Gtk.Label(label=_("Fuentes actuales:"), xalign=0))
+
+        feeds_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_vexpand(True)
+        scrolled.set_child(feeds_box)
+        root.append(scrolled)
+
+        entry = Gtk.Entry()
+        entry.set_placeholder_text(_("URL del feed RSS..."))
+        entry.set_hexpand(True)
+        add_button = Gtk.Button(label=_("Agregar"))
+        entry_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        entry_row.append(entry)
+        entry_row.append(add_button)
+        root.append(entry_row)
+
+        error_label = Gtk.Label(label="")
+        error_label.set_wrap(True)
+        root.append(error_label)
+
+        def refresh_feed_list():
+            self._clear_box(feeds_box)
+            for url in self.news_module.list_feeds():
+                row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+                label = Gtk.Label(label=url, xalign=0, wrap=True)
+                label.set_hexpand(True)
+                remove_btn = Gtk.Button(label="\u2715")
+                remove_btn.add_css_class("flat")
+                remove_btn.connect("clicked", self._make_feed_remove_handler(url, refresh_feed_list))
+                row.append(label)
+                row.append(remove_btn)
+                feeds_box.append(row)
+
+        def on_add_clicked(_button):
+            url = entry.get_text().strip()
+            if not url:
+                return
+            add_button.set_sensitive(False)
+            add_button.set_label(_("Validando..."))
+            error_label.set_label("")
+            threading.Thread(
+                target=self._validate_and_add_feed_thread,
+                args=(url, entry, add_button, error_label, refresh_feed_list),
+                daemon=True,
+            ).start()
+
+        add_button.connect("clicked", on_add_clicked)
+
+        refresh_feed_list()
+        dialog.present()
+
+    def _make_feed_remove_handler(self, url, refresh_callback):
+        def _handler(button):
+            self.news_module.remove_feed(url)
+            refresh_callback()
+        return _handler
+
+    def _validate_and_add_feed_thread(self, url, entry, add_button, error_label, refresh_callback):
+        try:
+            self.news_module.add_feed(url)
+        except FeedValidationError as exc:
+            GLib.idle_add(self._on_add_feed_error, str(exc), add_button, error_label)
+            return
+        GLib.idle_add(self._on_add_feed_success, entry, add_button, refresh_callback)
+
+    def _on_add_feed_success(self, entry, add_button, refresh_callback):
+        entry.set_text("")
+        add_button.set_sensitive(True)
+        add_button.set_label(_("Agregar"))
+        refresh_callback()
+
+    def _on_add_feed_error(self, message, add_button, error_label):
+        add_button.set_sensitive(True)
+        add_button.set_label(_("Agregar"))
+        error_label.set_label(message)
 
     def _render_launchers(self, data):
         self._clear_box(self.launchers_box)
