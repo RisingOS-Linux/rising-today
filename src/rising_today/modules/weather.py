@@ -4,6 +4,7 @@ import urllib.error
 
 from rising_today.module_base import BaseModule
 from rising_today.i18n import _
+from rising_today.location import get_current_location
 
 OPEN_METEO_URL = (
     "https://api.open-meteo.com/v1/forecast"
@@ -13,8 +14,6 @@ OPEN_METEO_URL = (
     "&timezone=auto"
 )
 
-# Codigos WMO de Open-Meteo que representan lluvia/tormenta (ver docs
-# open-meteo.com/en/docs) — usados para decidir el mensaje contextual.
 RAIN_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99}
 
 
@@ -22,24 +21,24 @@ class WeatherModule(BaseModule):
     """
     Clima via Open-Meteo (sin API key). No solo temperatura/icono: genera
     un mensaje contextual (ej. avisar lluvia proxima con la hora).
+    Ubicacion dinamica: GeoIP automatico en el primer arranque, con
+    posibilidad de correccion manual (ver location.py).
     """
 
     name = "weather"
     refresh_interval = 1800  # 30 minutos
 
-    def __init__(self, on_update, latitude, longitude, timeout=6):
+    def __init__(self, on_update, timeout=6):
         super().__init__(on_update)
-        self.latitude = latitude
-        self.longitude = longitude
         self.timeout = timeout
 
     def fetch(self):
-        url = OPEN_METEO_URL.format(lat=self.latitude, lon=self.longitude)
+        location = get_current_location()
+        url = OPEN_METEO_URL.format(lat=location["lat"], lon=location["lon"])
         try:
             with urllib.request.urlopen(url, timeout=self.timeout) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
         except (urllib.error.URLError, TimeoutError, ValueError, OSError):
-            # Sin internet o API caida: no pisar el cache.
             return None
 
         current = payload.get("current", {})
@@ -49,6 +48,7 @@ class WeatherModule(BaseModule):
         return {
             "temperature": current.get("temperature_2m"),
             "message": message,
+            "city": location.get("city", ""),
         }
 
     def _build_message(self, current, hourly):

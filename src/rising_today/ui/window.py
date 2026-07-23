@@ -10,6 +10,7 @@ from rising_today.i18n import _
 from rising_today.module_manager import ModuleManager
 from rising_today.modules.clock import ClockModule
 from rising_today.modules.weather import WeatherModule
+from rising_today.location import geocode_city, save_location
 from rising_today.modules.launchers import LaunchersModule
 from rising_today.modules.calendar import CalendarModule
 from rising_today.modules.tasks import TasksModule
@@ -20,8 +21,6 @@ from rising_today.api.google_mail import thread_url
 from rising_today.mail_client import launch_mail_client
 from rising_today.desktop_apps import list_installed_apps, launch_app
 
-DEFAULT_LAT = -24.7859
-DEFAULT_LON = -65.4117
 
 
 class RisingTodayWindow(Gtk.ApplicationWindow):
@@ -65,6 +64,8 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.date_label = Gtk.Label(label="")
         self.weather_label = Gtk.Label(label=_("Cargando clima..."))
         self.weather_label.set_wrap(True)
+        self.change_location_button = Gtk.Button(label=_("Cambiar ubicación"))
+        self.change_location_button.connect("clicked", self._on_change_location_clicked)
         self.launchers_box = Gtk.FlowBox()
         self.launchers_box.set_selection_mode(Gtk.SelectionMode.NONE)
         self.launchers_box.set_max_children_per_line(6)
@@ -76,6 +77,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.clock_label,
             self.date_label,
             self.weather_label,
+            self.change_location_button,
             self.launchers_box,
             self.add_launcher_button,
         ):
@@ -118,10 +120,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
 
     def _register_modules(self):
         self.manager.register(ClockModule, self._render_clock)
-        self.manager.register(
-            WeatherModule, self._render_weather,
-            latitude=DEFAULT_LAT, longitude=DEFAULT_LON,
-        )
+        self.weather_module = self.manager.register(WeatherModule, self._render_weather)
         self.calendar_module = self.manager.register(CalendarModule, self._render_calendar)
         self.manager.register(TasksModule, self._render_tasks)
         self.news_module = self.manager.register(NewsModule, self._render_news)
@@ -144,10 +143,91 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
     def _render_weather(self, data):
         temp = data.get("temperature")
         msg = data.get("message", "")
+        city = data.get("city", "")
         if temp is not None:
-            self.weather_label.set_label("{0}\u00b0C \u2014 {1}".format(temp, msg))
+            prefix = "{0} \u2014 ".format(city) if city else ""
+            self.weather_label.set_label("{0}{1}\u00b0C \u2014 {2}".format(prefix, temp, msg))
         else:
             self.weather_label.set_label(msg)
+
+    def _on_change_location_clicked(self, button):
+        dialog = Gtk.Window(transient_for=self, modal=True)
+        dialog.set_title(_("Cambiar ubicación"))
+        dialog.set_default_size(400, 400)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        root.set_margin_top(12)
+        root.set_margin_bottom(12)
+        root.set_margin_start(12)
+        root.set_margin_end(12)
+        dialog.set_child(root)
+
+        entry = Gtk.Entry()
+        entry.set_placeholder_text(_("Nombre de tu ciudad..."))
+        entry.set_hexpand(True)
+        search_button = Gtk.Button(label=_("Buscar"))
+        entry_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        entry_row.append(entry)
+        entry_row.append(search_button)
+        root.append(entry_row)
+
+        results_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_vexpand(True)
+        scrolled.set_child(results_box)
+        root.append(scrolled)
+
+        status_label = Gtk.Label(label="")
+        status_label.set_wrap(True)
+        root.append(status_label)
+
+        def on_search_clicked(_button):
+            query = entry.get_text().strip()
+            if not query:
+                return
+            search_button.set_sensitive(False)
+            search_button.set_label(_("Buscando..."))
+            status_label.set_label("")
+            threading.Thread(
+                target=self._geocode_thread,
+                args=(query, search_button, results_box, status_label, dialog),
+                daemon=True,
+            ).start()
+
+        search_button.connect("clicked", on_search_clicked)
+        dialog.present()
+
+    def _geocode_thread(self, query, search_button, results_box, status_label, dialog):
+        results = geocode_city(query)
+        GLib.idle_add(
+            self._on_geocode_results, results, search_button, results_box, status_label, dialog
+        )
+
+    def _on_geocode_results(self, results, search_button, results_box, status_label, dialog):
+        search_button.set_sensitive(True)
+        search_button.set_label(_("Buscar"))
+        self._clear_box(results_box)
+
+        if not results:
+            status_label.set_label(_("No se encontraron resultados."))
+            return
+
+        for result in results:
+            label_text = result["name"]
+            if result.get("admin1"):
+                label_text += ", {0}".format(result["admin1"])
+            if result.get("country"):
+                label_text += " ({0})".format(result["country"])
+            row_button = Gtk.Button(label=label_text)
+            row_button.connect("clicked", self._make_select_location_handler(result, dialog))
+            results_box.append(row_button)
+
+    def _make_select_location_handler(self, result, dialog):
+        def _handler(button):
+            save_location(result["lat"], result["lon"], result["name"])
+            self.weather_module.refresh_now()
+            dialog.close()
+        return _handler
 
     def _render_calendar(self, data):
         self._clear_box(self.calendar_events_box)
