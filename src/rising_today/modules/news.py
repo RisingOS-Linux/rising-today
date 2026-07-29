@@ -13,7 +13,7 @@ DEFAULT_FEEDS = [
     "https://www.infobae.com/arc/outboundfeeds/rss/",
 ]
 
-MAX_ITEMS_PER_FEED = 5
+MAX_ITEMS_PER_FEED = 15
 
 
 class FeedValidationError(Exception):

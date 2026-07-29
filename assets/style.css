@@ -1,0 +1,135 @@
+/*
+ * Rising Today — hoja de estilos propia (paleta de marca Rising Arrow).
+ * Se carga con prioridad APPLICATION, asi que gana sobre el tema GTK del
+ * sistema para los widgets que usan estas clases especificas, pero no
+ * pisa nada mas (dialogos genericos, etc. siguen con el tema del sistema).
+ *
+ * Filosofia visual: newspaper/tablero editorial -- grafito casi negro,
+ * SIN matiz azul (para que el naranja sea la unica nota de color
+ * estructural), con lineas finas y jerarquia tipografica en vez de
+ * bloques de color o botones con chrome de sistema. Los DATOS (clima,
+ * eventos de calendario) usan su color natural/real -- el naranja
+ * queda reservado para titulos, lineas separadoras y botones de accion.
+ */
+
+window {
+    background-color: #121316;
+}
+
+/* Fondo del contenedor raiz -- no depender solo del selector "window",
+   para que no se filtre el fondo crudo de GtkWindow si la ventana es
+   mas alta que el contenido (ver bug reportado por Fran). */
+.rt-root {
+    background-color: #121316;
+}
+
+/* Tarjeta de cada seccion del tablero (Ahora / Agenda / Noticias / Notas) */
+.rt-card {
+    background-color: #1a1b21;
+    border: 1px solid rgba(255, 106, 61, 0.16);
+    border-radius: 14px;
+    padding: 14px;
+}
+
+/* Fila del encabezado (icono + titulo) -- la regla naranja separa el
+   header del contenido, como un rule de seccion de diario. */
+.rt-card-header-row {
+    border-bottom: 2px solid rgba(255, 106, 61, 0.35);
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+}
+
+/* El naranja queda SOLO para el glifo (icono); el texto del titulo va
+   en el mismo blanco que el resto de la tipografia. */
+.rt-card-header-icon {
+    color: #ff6a3d;
+}
+
+.rt-card-header {
+    font-size: 16px;
+    font-weight: 800;
+    color: #eef0f3;
+}
+
+/* Subtitulos internos de seccion (ej. "Mis aplicaciones favoritas") */
+.rt-section-subtitle {
+    font-size: 13px;
+    font-weight: 700;
+    color: #eef0f3;
+    border-bottom: 1px solid rgba(255, 106, 61, 0.3);
+    padding-bottom: 4px;
+    margin-top: 6px;
+    margin-bottom: 2px;
+}
+
+/* Tipografia jerarquica de la columna "Ahora" */
+.rt-clock {
+    font-size: 46px;
+    font-weight: 800;
+    color: #eef0f3;
+}
+
+.rt-date {
+    font-size: 13px;
+    color: rgba(238, 240, 243, 0.6);
+}
+
+.rt-temperature {
+    font-size: 32px;
+    font-weight: 700;
+    color: #ff6a3d;
+}
+
+.rt-weather-message {
+    font-size: 13px;
+    color: rgba(238, 240, 243, 0.85);
+}
+
+/* Texto de cuerpo general dentro de las tarjetas (listas, notas, etc.) */
+.rt-body-text {
+    color: #eef0f3;
+}
+
+.rt-secondary-text {
+    color: rgba(238, 240, 243, 0.6);
+    font-size: 12px;
+}
+
+/* Fila de lista limpia (correos, noticias) -- SIN chrome de boton del
+   sistema: transparente en reposo, con una linea divisoria fina y un
+   resalte suave solo al pasar el mouse. Evita el efecto "celda de
+   Excel" de un Gtk.Button sin estilizar. */
+.rt-list-row {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 4px;
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(255, 106, 61, 0.14);
+}
+
+.rt-list-row:hover {
+    background-color: rgba(255, 106, 61, 0.08);
+}
+
+/* Tarjeta individual de nota (pila de notas apiladas) -- distinta a
+   proposito del rt-list-row: las notas son "objetos" apilados, no
+   filas de una lista continua. */
+.rt-note {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-left: 3px solid #ff6a3d;
+    border-radius: 6px;
+    padding: 8px 10px;
+}
+
+/* Boton de accion primaria con la marca (ej. "+" de agregar nota) */
+.rt-accent-button {
+    background-color: #ff6a3d;
+    color: #121316;
+    font-weight: 800;
+    border-radius: 8px;
+}
+
+.rt-accent-button:hover {
+    background-color: #ff7f5c;
+}

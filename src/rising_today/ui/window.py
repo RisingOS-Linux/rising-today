@@ -1,12 +1,14 @@
+import os
 import sys
 import threading
 import webbrowser
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GLib
+from gi.repository import Gtk, GLib, Gdk
 
 from rising_today.i18n import _
+from rising_today.paths import ASSETS_DIR
 from rising_today.module_manager import ModuleManager
 from rising_today.modules.clock import ClockModule
 from rising_today.modules.weather import WeatherModule
@@ -26,23 +28,53 @@ from rising_today.desktop_apps import list_installed_apps, launch_app
 class RisingTodayWindow(Gtk.ApplicationWindow):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self._load_css()
         self.set_title(_("Rising Today"))
         self.set_default_size(1100, 650)
 
         self.manager = ModuleManager()
 
         root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        root.add_css_class("rt-root")
         root.set_margin_top(12)
         root.set_margin_bottom(12)
         root.set_margin_start(12)
         root.set_margin_end(12)
         self.set_child(root)
 
-        self.col1 = self._build_column(_("Ahora"))
-        self.col2 = self._build_column(_("Agenda"))
-        self.col3 = self._build_column(_("Noticias"))
-        self.col4 = self._build_column(_("Notas y correo"))
-        for col in (self.col1, self.col2, self.col3, self.col4):
+        self.card_now = self._build_column(_("Ahora"), "alarm-symbolic")
+        self.card_weather = self._build_column(_("Clima"), "weather-clear-symbolic")
+        self.card_agenda = self._build_column(_("Mi agenda"), "x-office-calendar-symbolic")
+        self.card_launchers = self._build_column(_("Mis aplicaciones favoritas"), "view-grid-symbolic")
+        self.card_news = self._build_column(_("Noticias"), "application-rss+xml-symbolic")
+        self.card_mail = self._build_column(_("Correo"), "mail-unread-symbolic")
+        self.card_notes = self._build_column(_("Notas personales"), "text-editor-symbolic")
+
+        for card in (
+            self.card_now, self.card_weather, self.card_agenda, self.card_launchers,
+            self.card_news, self.card_mail, self.card_notes,
+        ):
+            card.set_vexpand(True)
+
+        col1 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        col1.set_hexpand(False)
+        col1.set_vexpand(True)
+        col1.set_size_request(300, -1)
+        for card in (self.card_now, self.card_weather, self.card_agenda, self.card_launchers):
+            col1.append(card)
+
+        col2 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        col2.set_hexpand(True)
+        col2.set_vexpand(True)
+        col2.append(self.card_news)
+
+        col3 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        col3.set_hexpand(True)
+        col3.set_vexpand(True)
+        col3.append(self.card_mail)
+        col3.append(self.card_notes)
+
+        for col in (col1, col2, col3):
             root.append(col)
 
         self._build_widgets()
@@ -51,21 +83,62 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.connect("close-request", self._on_close_request)
         self.manager.start_all()
 
-    def _build_column(self, title):
+    def _load_css(self):
+        """
+        Carga assets/style.css con prioridad APPLICATION -- da el look de
+        tablero/tarjetas independientemente del tema GTK que tenga el
+        sistema. Si el archivo no existe o falla el parseo, se degrada
+        con gracia (la app sigue funcionando con el tema default).
+        """
+        css_path = os.path.join(ASSETS_DIR, "style.css")
+        if not os.path.isfile(css_path):
+            return
+        provider = Gtk.CssProvider()
+        try:
+            provider.load_from_path(css_path)
+        except GLib.Error:
+            return
+        display = Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(
+                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+
+    def _build_column(self, title, icon_name):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.set_hexpand(True)
-        label = Gtk.Label(label=title)
-        label.add_css_class("title-4")
-        box.append(label)
+        box.add_css_class("rt-card")
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        header.add_css_class("rt-card-header-row")
+        icon = Gtk.Image.new_from_icon_name(icon_name)
+        icon.add_css_class("rt-card-header-icon")
+        header.append(icon)
+        title_label = Gtk.Label(label=title)
+        title_label.add_css_class("rt-card-header")
+        header.append(title_label)
+        box.append(header)
+
         return box
 
     def _build_widgets(self):
+        # Tarjeta "Ahora"
         self.clock_label = Gtk.Label(label="--:--")
+        self.clock_label.add_css_class("rt-clock")
         self.date_label = Gtk.Label(label="")
+        self.date_label.add_css_class("rt-date")
+        for w in (self.clock_label, self.date_label):
+            self.card_now.append(w)
+
+        # Tarjeta "Clima"
         self.weather_label = Gtk.Label(label=_("Cargando clima..."))
         self.weather_label.set_wrap(True)
         self.change_location_button = Gtk.Button(label=_("Cambiar ubicación"))
         self.change_location_button.connect("clicked", self._on_change_location_clicked)
+        for w in (self.weather_label, self.change_location_button):
+            self.card_weather.append(w)
+
+        # Tarjeta "Mis aplicaciones favoritas" (lanzadores)
         self.launchers_box = Gtk.FlowBox()
         self.launchers_box.set_selection_mode(Gtk.SelectionMode.NONE)
         self.launchers_box.set_max_children_per_line(6)
@@ -73,21 +146,17 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.launchers_box.set_column_spacing(8)
         self.add_launcher_button = Gtk.Button(label=_("+ Agregar lanzador"))
         self.add_launcher_button.connect("clicked", self._on_add_launcher_clicked)
-        for w in (
-            self.clock_label,
-            self.date_label,
-            self.weather_label,
-            self.change_location_button,
-            self.launchers_box,
-            self.add_launcher_button,
-        ):
-            self.col1.append(w)
+        for w in (self.launchers_box, self.add_launcher_button):
+            self.card_launchers.append(w)
 
+        # Tarjeta "Mi agenda" (calendario + tareas)
         self.calendar_label = Gtk.Label(label=_("Cargando citas..."))
         self.calendar_label.set_wrap(True)
         self.calendar_events_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         self.google_connect_button = Gtk.Button(label=_("Conectar Google"))
         self.google_connect_button.connect("clicked", self._on_connect_google_clicked)
+        self.tasks_subtitle = Gtk.Label(label=_("Mis tareas"), xalign=0)
+        self.tasks_subtitle.add_css_class("rt-section-subtitle")
         self.tasks_label = Gtk.Label(label=_("Cargando tareas..."))
         self.tasks_label.set_wrap(True)
         self.tasks_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -95,45 +164,66 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.calendar_label,
             self.calendar_events_box,
             self.google_connect_button,
+            self.tasks_subtitle,
             self.tasks_label,
             self.tasks_box,
         ):
-            self.col2.append(w)
+            self.card_agenda.append(w)
 
+        # Tarjeta "Noticias"
         self.news_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.manage_feeds_button = Gtk.Button(label=_("Fuentes RSS"))
         self.manage_feeds_button.connect("clicked", self._on_manage_feeds_clicked)
-        self.col3.append(self.news_box)
-        self.col3.append(self.manage_feeds_button)
+        self.card_news.append(self.news_box)
+        self.card_news.append(self.manage_feeds_button)
 
-        self.notes_view = Gtk.TextView()
-        self.notes_view.set_vexpand(True)
+        # Tarjeta "Correo"
+        self.mail_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.mail_connect_button = Gtk.Button(label=_("Conectar Google"))
+        self.mail_connect_button.connect("clicked", self._on_connect_google_clicked)
         self.mail_open_client_button = Gtk.Button(label=_("Abrir cliente de correo"))
         self.mail_open_client_button.connect("clicked", self._on_open_mail_client_clicked)
         self.mail_status_label = Gtk.Label(label="")
         self.mail_status_label.set_wrap(True)
-        self.mail_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.col4.append(self.notes_view)
-        self.col4.append(self.mail_box)
-        self.col4.append(self.mail_open_client_button)
-        self.col4.append(self.mail_status_label)
+        self.card_mail.append(self.mail_box)
+        self.card_mail.append(self.mail_connect_button)
+        self.card_mail.append(self.mail_open_client_button)
+        self.card_mail.append(self.mail_status_label)
+
+        # Tarjeta "Notas personales"
+        self.notes_entry = Gtk.Entry()
+        self.notes_entry.set_placeholder_text(_("Nueva nota..."))
+        self.notes_entry.set_hexpand(True)
+        self.notes_entry.connect("activate", self._on_add_note_clicked)
+        self.add_note_button = Gtk.Button(label="+")
+        self.add_note_button.add_css_class("rt-accent-button")
+        self.add_note_button.connect("clicked", self._on_add_note_clicked)
+        notes_entry_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        notes_entry_row.append(self.notes_entry)
+        notes_entry_row.append(self.add_note_button)
+
+        self.notes_stack_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        notes_scrolled = Gtk.ScrolledWindow()
+        notes_scrolled.set_min_content_height(140)
+        notes_scrolled.set_max_content_height(220)
+        notes_scrolled.set_child(self.notes_stack_box)
+        self.card_notes.append(notes_entry_row)
+        self.card_notes.append(notes_scrolled)
 
     def _register_modules(self):
         self.manager.register(ClockModule, self._render_clock)
         self.weather_module = self.manager.register(WeatherModule, self._render_weather)
         self.calendar_module = self.manager.register(CalendarModule, self._render_calendar)
-        self.manager.register(TasksModule, self._render_tasks)
+        self.tasks_module = self.manager.register(TasksModule, self._render_tasks)
         self.news_module = self.manager.register(NewsModule, self._render_news)
-        self.manager.register(MailModule, self._render_mail)
+        self.mail_module = self.manager.register(MailModule, self._render_mail)
 
         self.launchers_module = LaunchersModule(
             on_update=lambda m, d: self._render_launchers(d)
         )
         self.launchers_module.start()
 
-        self.notes_module = NotesModule(
-            on_update=lambda m, d: self.notes_view.get_buffer().set_text(d)
-        )
+        self.notes_module = NotesModule(on_update=lambda m, d: self._render_notes(d))
         self.notes_module.start()
 
     def _render_clock(self, data):
@@ -274,9 +364,11 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self._clear_box(self.mail_box)
 
         if not data.get("configured"):
+            self.mail_connect_button.set_visible(True)
             self.mail_box.append(Gtk.Label(label=data.get("message", ""), wrap=True, xalign=0))
             return
 
+        self.mail_connect_button.set_visible(False)
         messages = data.get("messages", [])
         if not messages:
             self.mail_box.append(
@@ -286,6 +378,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
 
         for msg in messages:
             button = Gtk.Button()
+            button.add_css_class("rt-list-row")
             label_text = "{0}\n{1} \u2014 {2}".format(msg["subject"], msg["sender"], msg["time"])
             label = Gtk.Label(label=label_text, wrap=True, xalign=0)
             button.set_child(label)
@@ -322,7 +415,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self._clear_box(self.news_box)
         for entry in data:
             button = Gtk.Button()
-            button.add_css_class("flat")
+            button.add_css_class("rt-list-row")
             label = Gtk.Label(label=entry["title"], wrap=True, xalign=0)
             button.set_child(label)
             if entry.get("link"):
@@ -425,6 +518,32 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         add_button.set_label(_("Agregar"))
         error_label.set_label(message)
 
+    def _render_notes(self, data):
+        self._clear_box(self.notes_stack_box)
+        for note in data:
+            card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            card.add_css_class("rt-note")
+            label = Gtk.Label(label=note["text"], wrap=True, xalign=0)
+            label.set_hexpand(True)
+            remove_btn = Gtk.Button(label="\u2715")
+            remove_btn.add_css_class("flat")
+            remove_btn.connect("clicked", self._make_note_remove_handler(note["id"]))
+            card.append(label)
+            card.append(remove_btn)
+            self.notes_stack_box.append(card)
+
+    def _make_note_remove_handler(self, note_id):
+        def _handler(button):
+            self.notes_module.remove_note(note_id)
+        return _handler
+
+    def _on_add_note_clicked(self, widget):
+        text = self.notes_entry.get_text().strip()
+        if not text:
+            return
+        self.notes_module.add_note(text)
+        self.notes_entry.set_text("")
+
     def _render_launchers(self, data):
         self._clear_box(self.launchers_box)
         for entry in data:
@@ -525,24 +644,29 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
     def _on_connect_google_clicked(self, button):
         button.set_sensitive(False)
         button.set_label(_("Abriendo navegador..."))
-        threading.Thread(target=self._connect_google_thread, daemon=True).start()
+        threading.Thread(target=self._connect_google_thread, args=(button,), daemon=True).start()
 
-    def _connect_google_thread(self):
+    def _connect_google_thread(self, button):
         try:
             self.calendar_module.connect_google()
         except Exception as exc:
-            GLib.idle_add(self._on_connect_google_error, str(exc))
+            GLib.idle_add(self._on_connect_google_error, str(exc), button)
             return
-        GLib.idle_add(self._on_connect_google_success)
+        self.tasks_module.refresh_now()
+        self.mail_module.refresh_now()
+        GLib.idle_add(self._on_connect_google_success, button)
 
-    def _on_connect_google_success(self):
-        self.google_connect_button.set_label(_("Conectado \u2713"))
-        self.google_connect_button.set_sensitive(True)
+    def _on_connect_google_success(self, button):
+        button.set_label(_("Conectado \u2713"))
+        button.set_sensitive(True)
 
-    def _on_connect_google_error(self, message):
-        self.google_connect_button.set_sensitive(True)
-        self.google_connect_button.set_label(_("Conectar Google"))
-        self.calendar_label.set_label(_("No se pudo conectar: {0}").format(message))
+    def _on_connect_google_error(self, message, button):
+        button.set_sensitive(True)
+        button.set_label(_("Conectar Google"))
+        if button is self.mail_connect_button:
+            self.mail_status_label.set_label(_("No se pudo conectar: {0}").format(message))
+        else:
+            self.calendar_label.set_label(_("No se pudo conectar: {0}").format(message))
 
     def _on_close_request(self, *args):
         self.manager.stop_all()
