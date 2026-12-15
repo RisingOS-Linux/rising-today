@@ -1,8 +1,18 @@
+# Python
 __pycache__/
 *.pyc
+
+# Backups y artefactos de empaquetado
 *.bak*
 *.deb
 *.buildinfo
 *.changes
 build/
 po/*.pot
+
+# Credenciales: nunca subir al repo
+oauth_config.json
+*client_secret*.json
+credentials.json
+token.json
+.env
