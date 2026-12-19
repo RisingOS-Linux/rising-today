@@ -45,7 +45,14 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         root.set_margin_bottom(12)
         root.set_margin_start(12)
         root.set_margin_end(12)
-        self.set_child(root)
+        # Scroll vertical: la altura minima de la ventana no depende del
+        # contenido (noticias, correos). Sin esto, en modo flotante la
+        # ventana crecia hasta salirse de la pantalla. Sin scroll horizontal.
+        scroller = Gtk.ScrolledWindow()
+        scroller.add_css_class("rt-scroll")
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_child(root)
+        self.set_child(scroller)
 
         self.card_now = self._build_column(_("Ahora"), "alarm-symbolic")
         self.card_weather = self._build_column(_("Clima"), "weather-clear-symbolic")

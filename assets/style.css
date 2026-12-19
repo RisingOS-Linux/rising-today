@@ -141,3 +141,11 @@ window.rt-main {
 .rt-accent-button:hover {
     background-color: #ff7f5c;
 }
+
+/* Contenedor con scroll vertical de la ventana principal: sin fondo propio
+   (ni el del scrolledwindow ni el del viewport interno) para no tapar la
+   translucidez. */
+.rt-scroll,
+.rt-scroll > viewport {
+    background-color: transparent;
+}
