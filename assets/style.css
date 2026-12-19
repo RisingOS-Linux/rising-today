@@ -1,6 +1,8 @@
 /*
  * Rising Today — hoja de estilos propia (paleta de marca Rising Arrow).
- * Se carga con prioridad APPLICATION, asi que gana sobre el tema GTK del
+ * Se carga con prioridad USER (la de ~/.config/gtk-4.0/gtk.css, por donde
+ * el tema RisingOS-Dark pinta GTK4): con APPLICATION el tema pisaba estas
+ * reglas (ej. el fondo de .background). Asi gana sobre el tema GTK del
  * sistema para los widgets que usan estas clases especificas, pero no
  * pisa nada mas (dialogos genericos, etc. siguen con el tema del sistema).
  *
@@ -16,16 +18,22 @@ window {
     background-color: #121316;
 }
 
-/* Fondo del contenedor raiz -- no depender solo del selector "window",
-   para que no se filtre el fondo crudo de GtkWindow si la ventana es
-   mas alta que el contenido (ver bug reportado por Fran). */
+/* Ventana principal (overlay): totalmente transparente; las tarjetas
+   llevan su propio fondo semitransparente. Los dialogos conservan el
+   fondo opaco de la regla "window" de arriba. */
+window.rt-main {
+    background-color: transparent;
+}
+
+/* Contenedor raiz transparente: el fondo lo ponen solo las tarjetas, asi
+   se ve el escritorio entre ellas. */
 .rt-root {
-    background-color: #121316;
+    background-color: transparent;
 }
 
 /* Tarjeta de cada seccion del tablero (Ahora / Agenda / Noticias / Notas) */
 .rt-card {
-    background-color: #1a1b21;
+    background-color: rgba(26, 27, 33, 0.82); /* opacidad de tarjetas: unico valor a ajustar (0.80-0.85) */
     border: 1px solid rgba(255, 106, 61, 0.16);
     border-radius: 14px;
     padding: 14px;

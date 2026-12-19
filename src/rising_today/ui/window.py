@@ -31,6 +31,11 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self._load_css()
         self.set_title(_("Rising Today"))
         self.set_default_size(1100, 650)
+        # Ventana principal tipo overlay: sin barra de titulo y con fondo
+        # transparente (ver window.rt-main en style.css). Los dialogos
+        # siguen siendo ventanas normales y opacas.
+        self.set_decorated(False)
+        self.add_css_class("rt-main")
 
         self.manager = ModuleManager()
 
@@ -85,7 +90,9 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
 
     def _load_css(self):
         """
-        Carga assets/style.css con prioridad APPLICATION -- da el look de
+        Carga assets/style.css con prioridad USER (igual que ~/.config/gtk-4.0/gtk.css, por donde
+        el tema del sistema pinta GTK4; con APPLICATION el tema le ganaba, ej.
+        el fondo de .background) -- da el look de
         tablero/tarjetas independientemente del tema GTK que tenga el
         sistema. Si el archivo no existe o falla el parseo, se degrada
         con gracia (la app sigue funcionando con el tema default).
@@ -101,7 +108,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         display = Gdk.Display.get_default()
         if display is not None:
             Gtk.StyleContext.add_provider_for_display(
-                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
             )
 
     def _build_column(self, title, icon_name):
