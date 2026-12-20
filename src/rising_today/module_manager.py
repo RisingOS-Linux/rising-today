@@ -33,3 +33,13 @@ class ModuleManager:
     def stop_all(self):
         for module in self._modules:
             module.stop()
+
+    def pause_all(self):
+        """Panel oculto: los modulos dejan de hacer fetch hasta resume_all()."""
+        for module in self._modules:
+            module.pause()
+
+    def resume_all(self):
+        """Panel visible de nuevo: los modulos retoman y refrescan lo viejo."""
+        for module in self._modules:
+            module.resume()

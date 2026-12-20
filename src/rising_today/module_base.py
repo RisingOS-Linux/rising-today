@@ -20,6 +20,9 @@ class BaseModule:
     #: segundos entre refrescos automáticos (None = una sola vez / on-demand)
     refresh_interval = None
 
+    #: refrescar de inmediato al volver a mostrar el panel (ej. el reloj)
+    refresh_on_resume = False
+
     def __init__(self, on_update):
         """
         on_update: callback(module, data) provisto por ModuleManager para
@@ -33,6 +36,10 @@ class BaseModule:
         # Segundos hasta el proximo intento tras un fallo temporal; lo fija
         # el modulo en fetch() y _run() lo usa una vez en lugar del ciclo normal.
         self.retry_in = None
+        # Pausa (panel oculto en la bandeja): con el evento apagado el thread
+        # duerme sin hacer red ni timers. Ver pause() / resume().
+        self._active = threading.Event()
+        self._active.set()
 
     def fetch(self):
         """
@@ -51,6 +58,22 @@ class BaseModule:
         su tarjeta (ej. correo).
         """
 
+    def pause(self):
+        """Panel oculto: el thread deja de hacer fetch hasta resume()."""
+        self._active.clear()
+
+    def resume(self):
+        """
+        Panel visible de nuevo. Si el intervalo vencio mientras estaba
+        pausado, el loop refresca solo al destrabarse; los modulos con
+        refresh_on_resume (el reloj) ademas refrescan siempre.
+        """
+        if self._active.is_set():
+            return
+        self._active.set()
+        if self.refresh_on_resume:
+            self.refresh_now()
+
     def get_cache(self):
         """Último dato válido conocido (para no perder estado en un fallo)."""
         return self._cache
@@ -63,6 +86,7 @@ class BaseModule:
     def stop(self):
         """Señala al thread que corte el loop (se llama al cerrar la ventana)."""
         self._stop_event.set()
+        self._active.set()  # destraba un thread pausado para que pueda terminar
 
     def refresh_now(self):
         """
@@ -90,6 +114,11 @@ class BaseModule:
 
     def _run(self):
         while not self._stop_event.is_set():
+            # Pausado: el thread duerme aca hasta que resume() o stop() lo
+            # destraben, sin consumir nada.
+            self._active.wait()
+            if self._stop_event.is_set():
+                break
             self._fetch_once()
             if self.refresh_interval is None:
                 break

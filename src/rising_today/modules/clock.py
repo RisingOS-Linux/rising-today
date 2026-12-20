@@ -8,6 +8,7 @@ class ClockModule(BaseModule):
 
     name = "clock"
     refresh_interval = 30
+    refresh_on_resume = True  # al mostrar el panel la hora tiene que estar al dia
 
     def fetch(self):
         now = datetime.now()
