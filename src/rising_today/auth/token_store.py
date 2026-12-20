@@ -9,10 +9,15 @@ expires_at, scope).
 """
 
 import json
+import threading
 
 import secretstorage
 
 APPLICATION = "rising-today"
+
+# Protege el ciclo "leer vencimiento -> refrescar -> guardar" de los tokens:
+# calendario, tareas y correo comparten la sesion y arrancan a la vez.
+TOKENS_LOCK = threading.Lock()
 
 
 def _get_collection():
@@ -32,11 +37,11 @@ def save_tokens(provider, tokens_dict):
     collection = _get_collection()
     attributes = {"application": APPLICATION, "provider": provider}
 
-    # Reemplazar cualquier item previo del mismo proveedor para no
-    # acumular tokens viejos huerfanos en el keyring.
-    for item in collection.search_items(attributes):
-        item.delete()
-
+    # replace=True reemplaza de forma atomica el item previo con los mismos
+    # atributos (no quedan tokens viejos huerfanos). No se borra antes a mano:
+    # borrar y crear en dos pasos dejaba una ventana en la que otro thread
+    # veia "sin tokens" (parecia una desconexion) o fallaba al borrar un item
+    # que ya habia borrado otro.
     secret = json.dumps(tokens_dict).encode("utf-8")
     collection.create_item(
         "Rising Today — {0}".format(provider),

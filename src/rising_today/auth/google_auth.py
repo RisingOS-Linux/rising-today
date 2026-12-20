@@ -168,7 +168,14 @@ class GoogleAuthProvider(BaseAuthProvider):
             raise PermissionError("Google no esta autenticado todavia.")
 
         if time.time() >= (tokens["expires_at"] - EXPIRY_MARGIN_SECONDS):
-            tokens = self.refresh()
+            # Un solo thread refresca; los demas esperan y reutilizan el
+            # token nuevo en vez de refrescar todos a la vez.
+            with token_store.TOKENS_LOCK:
+                tokens = token_store.load_tokens(PROVIDER_NAME)
+                if tokens is None:
+                    raise PermissionError("Google no esta autenticado todavia.")
+                if time.time() >= (tokens["expires_at"] - EXPIRY_MARGIN_SECONDS):
+                    tokens = self.refresh()
 
         return tokens["access_token"]
 
