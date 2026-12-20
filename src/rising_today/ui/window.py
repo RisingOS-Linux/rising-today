@@ -66,14 +66,28 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.card_now, self.card_weather, self.card_agenda, self.card_launchers,
             self.card_news, self.card_mail, self.card_notes,
         ):
-            card.set_vexpand(True)
+            # Tarjetas al alto de su contenido (no se estiran): el espacio
+            # sobrante queda libre y deja ver el escritorio, como en los mockups.
+            card.set_vexpand(False)
 
         col1 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         col1.set_hexpand(False)
         col1.set_vexpand(True)
         col1.set_size_request(300, -1)
-        for card in (self.card_now, self.card_weather, self.card_agenda, self.card_launchers):
-            col1.append(card)
+        # Fila superior: "Ahora" y "Clima" lado a lado, del mismo alto.
+        top_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        top_row.set_homogeneous(True)
+        top_row.append(self.card_now)
+        top_row.append(self.card_weather)
+
+        # Espaciador que empuja "Mis aplicaciones favoritas" al borde inferior.
+        col1_spacer = Gtk.Box()
+        col1_spacer.set_vexpand(True)
+
+        col1.append(top_row)
+        col1.append(self.card_agenda)
+        col1.append(col1_spacer)
+        col1.append(self.card_launchers)
 
         col2 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         col2.set_hexpand(True)
