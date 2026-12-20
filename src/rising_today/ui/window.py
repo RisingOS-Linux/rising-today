@@ -22,6 +22,17 @@ from rising_today.modules.mail import MailModule
 from rising_today.api.google_mail import thread_url
 from rising_today.mail_client import launch_mail_client
 from rising_today.desktop_apps import list_installed_apps, launch_app
+from rising_today.ui.adaptive_bin import AdaptiveBin
+from rising_today.ui.proportional_box import ProportionalBox
+
+# Layout adaptable, segun el ancho de la ventana (px logicos). Se pueden
+# sobreescribir por entorno para probar pantallas que no se tienen a mano:
+#   RISING_TODAY_MAX_WIDTH=1200       -> simula ultra wide (contenido centrado)
+#   RISING_TODAY_COMPACT_BELOW=2000   -> simula pantalla chica (1 columna)
+CONTENT_MAX_WIDTH = int(os.environ.get("RISING_TODAY_MAX_WIDTH", "1920"))
+COMPACT_BELOW = int(os.environ.get("RISING_TODAY_COMPACT_BELOW", "1000"))
+# Reparto del ancho entre las tres columnas (izquierda : centro : derecha).
+COLUMN_WEIGHTS = (3, 4, 3)
 
 
 
@@ -39,7 +50,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
 
         self.manager = ModuleManager()
 
-        root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        root = ProportionalBox(COLUMN_WEIGHTS, spacing=12)
         root.add_css_class("rt-root")
         root.set_margin_top(12)
         root.set_margin_bottom(12)
@@ -51,7 +62,12 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         scroller = Gtk.ScrolledWindow()
         scroller.add_css_class("rt-scroll")
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroller.set_child(root)
+        # Contenedor adaptable: centra el contenido con ancho maximo en
+        # pantallas ultra wide y avisa cuando el ancho es compacto.
+        self.adaptive = AdaptiveBin(CONTENT_MAX_WIDTH, COMPACT_BELOW)
+        self.adaptive.set_child(root)
+        self.adaptive.connect("compact-changed", self._on_width_class_changed)
+        scroller.set_child(self.adaptive)
         self.set_child(scroller)
 
         self.card_now = self._build_column(_("Ahora"), "alarm-symbolic")
@@ -102,12 +118,33 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
 
         for col in (col1, col2, col3):
             root.append(col)
+        self._root = root
+        self._col1 = col1
+        self._col3 = col3
 
         self._build_widgets()
         self._register_modules()
 
         self.connect("close-request", self._on_close_request)
         self.manager.start_all()
+
+    def _on_width_class_changed(self, _adaptive, compact):
+        """
+        Ventana angosta / pantalla chica (compact): las tres columnas se
+        apilan en una sola. Ancho normal: tres columnas lado a lado.
+        """
+        if getattr(self, "_root", None) is None:
+            return
+        self._root.set_compact(compact)
+        # En modo compacto "Mis aplicaciones favoritas" va al final de la
+        # pila; en ancho normal vuelve al pie de la primera columna.
+        launchers = self.card_launchers
+        target = self._col3 if compact else self._col1
+        parent = launchers.get_parent()
+        if parent is not target:
+            if parent is not None:
+                parent.remove(launchers)
+            target.append(launchers)
 
     def _load_css(self):
         """
