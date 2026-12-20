@@ -4,5 +4,6 @@ src/rising_today/modules/*.py usr/lib/rising_today/modules
 src/rising_today/ui/*.py usr/lib/rising_today/ui
 assets/rising-today.desktop usr/share/applications
 assets/icons/rising-today.svg usr/share/icons/hicolor/scalable/apps
+assets/icons/rising-today-tray.svg usr/share/icons/hicolor/scalable/apps
 locale/en/LC_MESSAGES/rising-today.mo usr/share/locale/en/LC_MESSAGES
 assets/style.css usr/share/rising-today
