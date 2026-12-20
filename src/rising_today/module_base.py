@@ -98,3 +98,49 @@ class BaseModule:
             wait = self.retry_in or self.refresh_interval
             self.retry_in = None
             self._stop_event.wait(wait)
+
+
+class TemporaryFailureMixin:
+    """
+    Para modulos cuyo dato es una lista con estado (configured / message):
+    un fallo temporal (sin red, timeout, 429/5xx) NO es una desconexion. El
+    modulo conserva el ultimo dato valido marcandolo "stale" (o muestra un
+    mensaje si todavia no habia nada) y pide reintentar pronto en vez de
+    esperar el ciclo completo.
+
+    Uso: class MiModulo(TemporaryFailureMixin, BaseModule), con data_key (la
+    clave de la lista en el dato: "messages", "events", "tasks") y
+    failure_text() (mensaje traducido para cuando no habia datos). En
+    fetch(), al capturar el error: return self.temporary_failure(exc)
+    """
+
+    data_key = "items"
+    retry_seconds = 60
+
+    def failure_text(self):
+        return ""
+
+    def temporary_failure(self, exc):
+        """Loguea en una linea (sin traceback) y devuelve el dato del fallo."""
+        print("[rising-today] {0}: fallo temporal: {1}".format(self.name, exc))
+        return self._failure_data()
+
+    def _failure_data(self):
+        self.retry_in = self.retry_seconds
+        last = self.get_cache()
+        if last and last.get("configured") and not last.get("failed"):
+            data = dict(last)
+            data["stale"] = True
+            return data
+        return {
+            "configured": True,
+            "failed": True,
+            self.data_key: [],
+            "message": self.failure_text(),
+        }
+
+    def on_fetch_error(self, exc):
+        """Error imprevisto (ya logueado, ej. el keyring): tambien es temporal."""
+        data = self._failure_data()
+        self._cache = data
+        self._on_update(self, data)

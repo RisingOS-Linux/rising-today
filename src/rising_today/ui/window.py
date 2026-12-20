@@ -220,6 +220,9 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.calendar_events_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         self.google_connect_button = Gtk.Button(label=_("Conectar Google"))
         self.google_connect_button.connect("clicked", self._on_connect_google_clicked)
+        # Oculto hasta saber que de verdad no hay sesion (ver _render_calendar):
+        # antes del primer resultado no debe parecer una cuenta desconectada.
+        self.google_connect_button.set_visible(False)
         self.tasks_subtitle = Gtk.Label(label=_("Mis tareas"), xalign=0)
         self.tasks_subtitle.add_css_class("rt-section-subtitle")
         self.tasks_label = Gtk.Label(label=_("Cargando tareas..."))
@@ -397,6 +400,11 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             return
 
         self.google_connect_button.set_visible(False)
+        if data.get("stale"):
+            # Fallo temporal: se siguen mostrando las ultimas citas conocidas.
+            note = Gtk.Label(label=_("No se pudo actualizar, reintentando..."), xalign=0)
+            note.add_css_class("rt-secondary-text")
+            self.calendar_events_box.append(note)
         events = data.get("events", [])
         if not events:
             self.calendar_label.set_label(data.get("message") or _("Sin citas para hoy."))
@@ -417,6 +425,10 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.tasks_label.set_label(data.get("message", ""))
             return
 
+        if data.get("stale"):
+            note = Gtk.Label(label=_("No se pudo actualizar, reintentando..."), xalign=0)
+            note.add_css_class("rt-secondary-text")
+            self.tasks_box.append(note)
         tasks = data.get("tasks", [])
         if not tasks:
             self.tasks_label.set_label(data.get("message") or _("Sin tareas para hoy."))
