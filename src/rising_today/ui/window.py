@@ -209,6 +209,10 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.mail_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.mail_connect_button = Gtk.Button(label=_("Conectar Google"))
         self.mail_connect_button.connect("clicked", self._on_connect_google_clicked)
+        # Oculto hasta saber que de verdad no hay sesion (ver _render_mail):
+        # antes del primer resultado no debe parecer una cuenta desconectada.
+        self.mail_connect_button.set_visible(False)
+        self.mail_box.append(Gtk.Label(label=_("Cargando correo..."), xalign=0))
         self.mail_open_client_button = Gtk.Button(label=_("Abrir cliente de correo"))
         self.mail_open_client_button.connect("clicked", self._on_open_mail_client_clicked)
         self.mail_status_label = Gtk.Label(label="")
@@ -397,6 +401,11 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             return
 
         self.mail_connect_button.set_visible(False)
+        if data.get("stale"):
+            # Fallo temporal: se siguen mostrando los ultimos correos conocidos.
+            note = Gtk.Label(label=_("No se pudo actualizar, reintentando..."), xalign=0)
+            note.add_css_class("rt-secondary-text")
+            self.mail_box.append(note)
         messages = data.get("messages", [])
         if not messages:
             self.mail_box.append(

@@ -41,6 +41,13 @@ class GoogleAuthNotConfigured(Exception):
     """No hay client_id/client_secret en ~/.config/rising-today/oauth_config.json."""
 
 
+class GoogleAuthTemporaryError(Exception):
+    """
+    Fallo pasajero al hablar con Google (sin red, timeout, 429/5xx). NO
+    significa que la sesion se perdio: no hay que pedir reconectar.
+    """
+
+
 class GoogleAuthProvider(BaseAuthProvider):
     def __init__(self):
         self._config = get_provider_config(PROVIDER_NAME)
@@ -124,7 +131,17 @@ class GoogleAuthProvider(BaseAuthProvider):
                 payload = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
-            raise PermissionError("Google rechazo el pedido de token: {0}".format(body))
+            if exc.code in (400, 401, 403):
+                # Rechazo real (refresh_token revocado o vencido, cliente invalido).
+                raise PermissionError("Google rechazo el pedido de token: {0}".format(body))
+            # 429 / 5xx: problema pasajero de Google, no una sesion perdida.
+            raise GoogleAuthTemporaryError(
+                "Google respondio {0} al pedir el token".format(exc.code)
+            )
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            raise GoogleAuthTemporaryError(
+                "No se pudo contactar a Google: {0}".format(exc)
+            )
 
         now = time.time()
         return {
