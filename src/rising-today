@@ -2,10 +2,19 @@
 """
 Rising Today — panel de inicio / dashboard de escritorio de RisingOS.
 
-Proceso único: arranca al abrir la ventana, termina al cerrarla (sin
-daemon en background). Cada columna corre su propio módulo en un thread
-daemon aparte (ver module_base.py / module_manager.py) — GTK4 se importa
-únicamente en este proceso, nunca en un background daemon.
+Proceso unico y residente: vive en la bandeja del sistema (StatusNotifierItem)
+y un clic en el icono (o ejecutar de nuevo `rising-today`) muestra u oculta el
+panel. Oculto, los modulos se pausan (sin red ni timers); al mostrarlo se
+refrescan los datos que hayan quedado viejos. Si la sesion no tiene bandeja,
+cerrar la ventana cierra la aplicacion como siempre.
+
+  rising-today           muestra el panel (o lo alterna si ya esta corriendo)
+  rising-today --hidden  arranca solo en la bandeja (ej. autoarranque)
+  rising-today --quit    cierra el proceso residente
+
+GTK4 se importa unicamente en este proceso, nunca en un background daemon.
+Cada columna corre su propio modulo en un thread daemon aparte (ver
+module_base.py / module_manager.py).
 """
 
 import os
@@ -18,23 +27,109 @@ else:
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Gio
+from gi.repository import Gtk, Gio, GLib
 
+from rising_today.paths import ASSETS_DIR
+from rising_today.tray import StatusNotifierTray
 from rising_today.ui.window import RisingTodayWindow
+
+# Segundos que se espera a que aparezca la bandeja al arrancar oculto; si no
+# aparece, se muestra la ventana para que la app no quede inalcanzable.
+HIDDEN_START_GRACE_SECONDS = 10
 
 
 class RisingTodayApp(Gtk.Application):
     def __init__(self):
         super().__init__(
             application_id="com.risingarrow.rising-today",
-            flags=Gio.ApplicationFlags.FLAGS_NONE,
+            flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
         )
         self.window = None
+        self.tray = None
+        self.add_main_option(
+            "hidden", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
+            "Arranca oculto, solo en la bandeja del sistema", None,
+        )
+        self.add_main_option(
+            "quit", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
+            "Cierra la instancia en ejecucion", None,
+        )
+
+    # --- puntos de entrada ------------------------------------------------
+
+    def do_command_line(self, command_line):
+        options = command_line.get_options_dict()
+        if options.contains("quit"):
+            self.shutdown_app()
+            return 0
+        hidden = options.contains("hidden")
+        if self.window is None:
+            self._create_window(hidden)
+            if not hidden:
+                self.window.show_from_tray()
+        elif not hidden:
+            self.toggle_window()
+        return 0
 
     def do_activate(self):
+        # Activacion sin linea de comandos (ej. por D-Bus): mostrar o alternar.
         if self.window is None:
-            self.window = RisingTodayWindow(application=self)
-        self.window.present()
+            self._create_window(hidden=False)
+            self.window.show_from_tray()
+        else:
+            self.toggle_window()
+
+    # --- ventana y bandeja ------------------------------------------------
+
+    def _create_window(self, hidden):
+        self.hold()  # residente: ocultar la ventana no debe cerrar el proceso
+        self.window = RisingTodayWindow(application=self)
+        self._start_tray()
+        if hidden:
+            self.window.manager.pause_all()
+            GLib.timeout_add_seconds(HIDDEN_START_GRACE_SECONDS, self._ensure_reachable)
+
+    def _start_tray(self):
+        theme_path = os.path.join(ASSETS_DIR, "icons")
+        if not os.path.isdir(theme_path):
+            theme_path = ""  # instalado: el icono esta en el tema hicolor
+        self.tray = StatusNotifierTray(
+            "rising-today-tray", "Rising Today", theme_path,
+            on_activate=self.toggle_window,
+            on_availability=self._on_tray_availability,
+            app_id="rising-today",
+        )
+        self.tray.start()
+
+    def can_hide(self):
+        """True si hay un icono en la bandeja desde el cual recuperar el panel."""
+        return self.tray is not None and self.tray.available
+
+    def toggle_window(self):
+        if self.window.is_visible():
+            if self.can_hide():
+                self.window.hide_to_tray()
+            else:
+                self.window.present()
+        else:
+            self.window.show_from_tray()
+
+    def _on_tray_availability(self, available):
+        # Si la bandeja desaparece con el panel oculto, queda inalcanzable.
+        if not available and self.window is not None and not self.window.is_visible():
+            self.window.show_from_tray()
+
+    def _ensure_reachable(self):
+        if not self.can_hide() and not self.window.is_visible():
+            self.window.show_from_tray()
+        return GLib.SOURCE_REMOVE
+
+    def shutdown_app(self):
+        if self.tray is not None:
+            self.tray.stop()
+        if self.window is not None:
+            self.window.shutdown()
+        self.quit()
 
 
 def main():

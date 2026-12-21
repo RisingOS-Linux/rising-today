@@ -126,6 +126,10 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self._register_modules()
 
         self.connect("close-request", self._on_close_request)
+        # Escape oculta el panel cuando vive en la bandeja.
+        key_controller = Gtk.EventControllerKey()
+        key_controller.connect("key-pressed", self._on_key_pressed)
+        self.add_controller(key_controller)
         self.manager.start_all()
 
     def _on_width_class_changed(self, _adaptive, compact):
@@ -754,9 +758,38 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         else:
             self.calendar_label.set_label(_("No se pudo conectar: {0}").format(message))
 
-    def _on_close_request(self, *args):
+    def shutdown(self):
+        """Cierre definitivo: detiene todos los modulos."""
         self.manager.stop_all()
         self.launchers_module.stop()
         self.notes_module.stop()
+
+    def hide_to_tray(self):
+        """Oculta el panel y pausa los modulos (sin red ni timers mientras no se ve)."""
+        self.set_visible(False)
+        self.manager.pause_all()
+
+    def show_from_tray(self):
+        """Reanuda los modulos (refrescan lo que quedo viejo) y muestra el panel."""
+        self.manager.resume_all()
+        self.present()
+
+    def _can_hide_to_tray(self):
+        can_hide = getattr(self.get_application(), "can_hide", None)
+        return bool(can_hide and can_hide())
+
+    def _on_close_request(self, *args):
+        if self._can_hide_to_tray():
+            # Residente en la bandeja: cerrar la ventana solo la oculta.
+            self.hide_to_tray()
+            return True
+        # Sin bandeja disponible: se cierra la aplicacion como siempre.
+        self.shutdown()
         sys.exit(0)
+        return False
+
+    def _on_key_pressed(self, controller, keyval, keycode, state):
+        if keyval == Gdk.KEY_Escape and self._can_hide_to_tray():
+            self.hide_to_tray()
+            return True
         return False
