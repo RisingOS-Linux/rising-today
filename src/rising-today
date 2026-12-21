@@ -29,6 +29,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gio, GLib
 
+from rising_today.i18n import _
 from rising_today.paths import ASSETS_DIR
 from rising_today.tray import StatusNotifierTray
 from rising_today.ui.window import RisingTodayWindow
@@ -98,6 +99,11 @@ class RisingTodayApp(Gtk.Application):
             on_activate=self.toggle_window,
             on_availability=self._on_tray_availability,
             app_id="rising-today",
+            menu=[
+                (_("Mostrar / Ocultar"), self.toggle_window),
+                None,
+                (_("Salir"), self.shutdown_app),
+            ],
         )
         self.tray.start()
 
