@@ -31,6 +31,8 @@ class BaseModule:
         """
         self._on_update = on_update
         self._stop_event = threading.Event()
+        # Corta la espera del loop (refresco forzado o cierre)
+        self._wake = threading.Event()
         self._thread = None
         self._cache = None
         # Segundos hasta el proximo intento tras un fallo temporal; lo fija
@@ -87,13 +89,18 @@ class BaseModule:
         """Señala al thread que corte el loop (se llama al cerrar la ventana)."""
         self._stop_event.set()
         self._active.set()  # destraba un thread pausado para que pueda terminar
+        self._wake.set()
 
     def refresh_now(self):
         """
-        Fuerza un fetch inmediato en un thread aparte, sin esperar al
-        proximo ciclo del loop normal. Util para refrescar un modulo
-        justo despues de un evento externo (ej. login exitoso a Google).
+        Fuerza un fetch sin esperar al proximo ciclo (ej. tras un login
+        exitoso a Google). Despierta al thread del modulo, asi un fallo
+        agenda su reintento; con el panel oculto queda para resume().
+        Los modulos sin ciclo usan un thread aparte.
         """
+        if self.refresh_interval is not None and self._thread and self._thread.is_alive():
+            self._wake.set()
+            return
         threading.Thread(target=self._fetch_once, daemon=True).start()
 
     def _fetch_once(self):
@@ -117,6 +124,7 @@ class BaseModule:
             # Pausado: el thread duerme aca hasta que resume() o stop() lo
             # destraben, sin consumir nada.
             self._active.wait()
+            self._wake.clear()
             if self._stop_event.is_set():
                 break
             self._fetch_once()
@@ -126,7 +134,7 @@ class BaseModule:
             # (self.retry_in) en vez de esperar el ciclo completo.
             wait = self.retry_in or self.refresh_interval
             self.retry_in = None
-            self._stop_event.wait(wait)
+            self._wake.wait(wait)
 
 
 class TemporaryFailureMixin:
