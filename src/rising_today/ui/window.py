@@ -202,6 +202,24 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         # Tarjeta "Clima"
         self.weather_label = Gtk.Label(label=_("Cargando clima..."))
         self.weather_label.set_wrap(True)
+        self.weather_label.set_justify(Gtk.Justification.CENTER)
+        self.weather_label.add_css_class("rt-weather-message")
+        self.weather_city_label = Gtk.Label(label="")
+        self.weather_city_label.add_css_class("rt-secondary-text")
+        self.weather_icon = Gtk.Image()
+        self.weather_icon.set_pixel_size(48)
+        self.weather_icon.add_css_class("rt-weather-icon")
+        self.weather_temp_label = Gtk.Label(label="")
+        self.weather_temp_label.add_css_class("rt-temperature")
+        self.weather_now_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.weather_now_row.set_halign(Gtk.Align.CENTER)
+        self.weather_now_row.append(self.weather_icon)
+        self.weather_now_row.append(self.weather_temp_label)
+        self.weather_condition_label = Gtk.Label(label="", wrap=True)
+        self.weather_condition_label.add_css_class("rt-body-text")
+        for w in (self.weather_city_label, self.weather_now_row, self.weather_condition_label):
+            w.set_visible(False)
+            self.card_weather.append(w)
         self.change_location_button = Gtk.Button(label=_("Cambiar ubicación"))
         self.change_location_button.connect("clicked", self._on_change_location_clicked)
         self.weather_stale_label = Gtk.Label(label=_("No se pudo actualizar, reintentando..."))
@@ -313,13 +331,20 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
     def _render_weather(self, data):
         self.weather_stale_label.set_visible(bool(data.get("stale")))
         temp = data.get("temperature")
-        msg = data.get("message", "")
         city = data.get("city", "")
+        icon = data.get("icon")
+        condition = data.get("condition", "")
+        self.weather_label.set_label(data.get("message", ""))
+        self.weather_city_label.set_label(city)
+        self.weather_city_label.set_visible(temp is not None and bool(city))
+        self.weather_now_row.set_visible(temp is not None)
+        self.weather_condition_label.set_label(condition)
+        self.weather_condition_label.set_visible(temp is not None and bool(condition))
+        self.weather_icon.set_visible(bool(icon))
+        if icon:
+            self.weather_icon.set_from_icon_name(icon)
         if temp is not None:
-            prefix = "{0} \u2014 ".format(city) if city else ""
-            self.weather_label.set_label("{0}{1}\u00b0C \u2014 {2}".format(prefix, temp, msg))
-        else:
-            self.weather_label.set_label(msg)
+            self.weather_temp_label.set_label("{0}\u00b0".format(round(temp)))
 
     def _on_change_location_clicked(self, button):
         dialog = Gtk.Window(transient_for=self, modal=True)

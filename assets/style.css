@@ -82,15 +82,19 @@ window.rt-main {
     color: rgba(238, 240, 243, 0.6);
 }
 
-.rt-temperature {
-    font-size: 32px;
-    font-weight: 700;
+.rt-weather-icon {
     color: #ff6a3d;
+}
+
+.rt-temperature {
+    font-size: 40px;
+    font-weight: 700;
+    color: #eef0f3;
 }
 
 .rt-weather-message {
     font-size: 13px;
-    color: rgba(238, 240, 243, 0.85);
+    color: rgba(238, 240, 243, 0.6);
 }
 
 /* Texto de cuerpo general dentro de las tarjetas (listas, notas, etc.) */

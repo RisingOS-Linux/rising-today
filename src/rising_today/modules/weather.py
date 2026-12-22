@@ -9,12 +9,36 @@ from rising_today.location import get_current_location
 OPEN_METEO_URL = (
     "https://api.open-meteo.com/v1/forecast"
     "?latitude={lat}&longitude={lon}"
-    "&current=temperature_2m,weather_code"
+    "&current=temperature_2m,weather_code,is_day"
     "&hourly=precipitation_probability,weather_code"
     "&timezone=auto"
 )
 
 RAIN_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99}
+
+
+def describe_weather(code, is_day=True):
+    """(icono simbolico, condicion) para un codigo WMO de Open-Meteo."""
+    night = "" if is_day else "-night"
+    groups = (
+        ((0,), "clear" + night, _("Despejado")),
+        ((1,), "clear" + night, _("Mayormente despejado")),
+        ((2,), "few-clouds" + night, _("Parcialmente nublado")),
+        ((3,), "overcast", _("Nublado")),
+        ((45, 48), "fog", _("Niebla")),
+        ((51, 53, 55), "showers-scattered", _("Llovizna")),
+        ((56, 57), "showers-scattered", _("Llovizna helada")),
+        ((61, 63, 65), "showers", _("Lluvia")),
+        ((66, 67), "showers", _("Lluvia helada")),
+        ((71, 73, 75, 77), "snow", _("Nieve")),
+        ((80, 81, 82), "showers", _("Chaparrones")),
+        ((85, 86), "snow", _("Chaparrones de nieve")),
+        ((95, 96, 99), "storm", _("Tormenta")),
+    )
+    for codes, icon, condition in groups:
+        if code in codes:
+            return "weather-{0}-symbolic".format(icon), condition
+    return None, ""
 
 
 class WeatherModule(TemporaryFailureMixin, BaseModule):
@@ -47,10 +71,15 @@ class WeatherModule(TemporaryFailureMixin, BaseModule):
         current = payload.get("current", {})
         hourly = payload.get("hourly", {})
         message = self._build_message(current, hourly)
+        icon, condition = describe_weather(
+            current.get("weather_code"), current.get("is_day", 1)
+        )
 
         return {
             "temperature": current.get("temperature_2m"),
             "message": message,
+            "icon": icon,
+            "condition": condition,
             "city": location.get("city", ""),
         }
 
