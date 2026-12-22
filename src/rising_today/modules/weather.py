@@ -2,7 +2,7 @@ import json
 import urllib.request
 import urllib.error
 
-from rising_today.module_base import BaseModule
+from rising_today.module_base import BaseModule, TemporaryFailureMixin
 from rising_today.i18n import _
 from rising_today.location import get_current_location
 
@@ -17,7 +17,7 @@ OPEN_METEO_URL = (
 RAIN_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99}
 
 
-class WeatherModule(BaseModule):
+class WeatherModule(TemporaryFailureMixin, BaseModule):
     """
     Clima via Open-Meteo (sin API key). No solo temperatura/icono: genera
     un mensaje contextual (ej. avisar lluvia proxima con la hora).
@@ -32,14 +32,17 @@ class WeatherModule(BaseModule):
         super().__init__(on_update)
         self.timeout = timeout
 
+    def failure_text(self):
+        return _("No se pudo cargar el clima, reintentando...")
+
     def fetch(self):
         location = get_current_location()
         url = OPEN_METEO_URL.format(lat=location["lat"], lon=location["lon"])
         try:
             with urllib.request.urlopen(url, timeout=self.timeout) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, ValueError, OSError):
-            return None
+        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+            return self.temporary_failure(exc)
 
         current = payload.get("current", {})
         hourly = payload.get("hourly", {})

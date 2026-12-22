@@ -204,7 +204,11 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.weather_label.set_wrap(True)
         self.change_location_button = Gtk.Button(label=_("Cambiar ubicación"))
         self.change_location_button.connect("clicked", self._on_change_location_clicked)
-        for w in (self.weather_label, self.change_location_button):
+        self.weather_stale_label = Gtk.Label(label=_("No se pudo actualizar, reintentando..."))
+        self.weather_stale_label.set_wrap(True)
+        self.weather_stale_label.add_css_class("rt-secondary-text")
+        self.weather_stale_label.set_visible(False)
+        for w in (self.weather_label, self.weather_stale_label, self.change_location_button):
             self.card_weather.append(w)
 
         # Tarjeta "Mis aplicaciones favoritas" (lanzadores)
@@ -307,6 +311,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.date_label.set_label(data["date"])
 
     def _render_weather(self, data):
+        self.weather_stale_label.set_visible(bool(data.get("stale")))
         temp = data.get("temperature")
         msg = data.get("message", "")
         city = data.get("city", "")

@@ -157,7 +157,7 @@ class TemporaryFailureMixin:
     def _failure_data(self):
         self.retry_in = self.retry_seconds
         last = self.get_cache()
-        if last and last.get("configured") and not last.get("failed"):
+        if last and last.get("configured", True) and not last.get("failed"):
             data = dict(last)
             data["stale"] = True
             return data
