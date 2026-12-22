@@ -16,6 +16,8 @@ OPEN_METEO_URL = (
 )
 
 RAIN_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99}
+STORM_CODES = {95, 96, 99}
+FOG_CODES = {45, 48}
 
 
 def describe_weather(code, is_day=True):
@@ -109,21 +111,51 @@ class WeatherModule(TemporaryFailureMixin, BaseModule):
         }
 
     def _build_message(self, current, hourly):
-        codes = hourly.get("weather_code", [])
-        probs = hourly.get("precipitation_probability", [])
-        times = hourly.get("time", [])
+        """Una sola frase: la primera que aplique, por orden de prioridad."""
+        code = current.get("weather_code")
+        if code in STORM_CODES:
+            return _("Tormenta en la zona, mejor quedate a resguardo.")
+        if code in RAIN_CODES:
+            return _("Está lloviendo, salí con paraguas \u2602")
 
+        storm = self._next_hour(current, hourly, STORM_CODES)
+        if storm:
+            return _("Se esperan tormentas cerca de las {0}hs.").format(storm)
+        rain = self._next_hour(current, hourly, RAIN_CODES)
+        if rain:
+            return _("Puede llover cerca de las {0}hs. Llevá paraguas \u2602").format(rain)
+
+        temp = current.get("temperature_2m")
+        if temp is not None:
+            temp = round(temp)  # igual que se muestra en la tarjeta
+            if temp >= 35:
+                return _("Calor fuerte, evitá el sol y tomá agua.")
+            if temp >= 30:
+                return _("Día caluroso, hidratate bien.")
+            if temp <= 5:
+                return _("Mucho frío, abrigate bien.")
+            if temp <= 12:
+                return _("Está fresco, llevá un abrigo.")
+
+        if (current.get("wind_speed_10m") or 0) >= 40:
+            return _("Mucho viento, asegurá lo que pueda volarse.")
+        if code in FOG_CODES:
+            return _("Hay niebla, manejá con precaución.")
+        if not current.get("is_day", 1):
+            return _("Noche tranquila, que descanses.")
+        return _("Buen día para tus planes de hoy.")
+
+    def _next_hour(self, current, hourly, wanted):
+        """Primera hora de lo que queda de hoy con esos codigos y >= 50 %."""
         now = current.get("time", "")
-        for when, code, prob in zip(times, codes, probs):
+        for when, code, prob in zip(
+            hourly.get("time", []),
+            hourly.get("weather_code", []),
+            hourly.get("precipitation_probability", []),
+        ):
             # Solo lo que queda de hoy, en hora local de la ubicacion
             if when[:10] != now[:10] or when[:13] < now[:13]:
                 continue
-            if code in RAIN_CODES and (prob or 0) >= 50:
-                return _("Hoy lloverá alrededor de las {0}hs. No olvides paraguas \u2602").format(when[-5:])
-
-        temp = current.get("temperature_2m")
-        if temp is not None and temp >= 30:
-            return _("Día caluroso, hidratate bien.")
-        if temp is not None and temp <= 5:
-            return _("Día frío, abrigate.")
-        return _("Buen día para tus planes de hoy.")
+            if code in wanted and (prob or 0) >= 50:
+                return when[-5:]
+        return None
