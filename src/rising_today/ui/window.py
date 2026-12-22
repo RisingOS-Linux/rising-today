@@ -217,7 +217,18 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.weather_now_row.append(self.weather_temp_label)
         self.weather_condition_label = Gtk.Label(label="", wrap=True)
         self.weather_condition_label.add_css_class("rt-body-text")
-        for w in (self.weather_city_label, self.weather_now_row, self.weather_condition_label):
+        self.weather_details_label = Gtk.Label(label="", wrap=True)
+        self.weather_sun_label = Gtk.Label(label="", wrap=True)
+        for w in (self.weather_details_label, self.weather_sun_label):
+            w.set_justify(Gtk.Justification.CENTER)
+            w.add_css_class("rt-secondary-text")
+        for w in (
+            self.weather_city_label,
+            self.weather_now_row,
+            self.weather_condition_label,
+            self.weather_details_label,
+            self.weather_sun_label,
+        ):
             w.set_visible(False)
             self.card_weather.append(w)
         self.change_location_button = Gtk.Button(label=_("Cambiar ubicación"))
@@ -343,6 +354,9 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.weather_icon.set_visible(bool(icon))
         if icon:
             self.weather_icon.set_from_icon_name(icon)
+        for key, label in (("details", self.weather_details_label), ("sun", self.weather_sun_label)):
+            label.set_label(data.get(key, ""))
+            label.set_visible(temp is not None and bool(data.get(key)))
         if temp is not None:
             self.weather_temp_label.set_label("{0}\u00b0".format(round(temp)))
 

@@ -9,7 +9,8 @@ from rising_today.location import get_current_location
 OPEN_METEO_URL = (
     "https://api.open-meteo.com/v1/forecast"
     "?latitude={lat}&longitude={lon}"
-    "&current=temperature_2m,weather_code,is_day"
+    "&current=temperature_2m,weather_code,is_day,wind_speed_10m,relative_humidity_2m"
+    "&daily=sunrise,sunset"
     "&hourly=precipitation_probability,weather_code"
     "&timezone=auto"
 )
@@ -39,6 +40,28 @@ def describe_weather(code, is_day=True):
         if code in codes:
             return "weather-{0}-symbolic".format(icon), condition
     return None, ""
+
+
+def format_details(current):
+    """Linea de viento y humedad; omite lo que no venga."""
+    parts = []
+    wind = current.get("wind_speed_10m")
+    if wind is not None:
+        parts.append(_("Viento {0} km/h").format(round(wind)))
+    humidity = current.get("relative_humidity_2m")
+    if humidity is not None:
+        parts.append(_("Humedad {0} %").format(round(humidity)))
+    return " \u00b7 ".join(parts)
+
+
+def format_sun(daily):
+    """Amanecer y atardecer de hoy, en hora local de la ubicacion."""
+    parts = []
+    for key, text in (("sunrise", _("Amanece {0}")), ("sunset", _("Atardece {0}"))):
+        values = daily.get(key) or []
+        if values and values[0]:
+            parts.append(text.format(values[0][-5:]))
+    return " \u00b7 ".join(parts)
 
 
 class WeatherModule(TemporaryFailureMixin, BaseModule):
@@ -80,6 +103,8 @@ class WeatherModule(TemporaryFailureMixin, BaseModule):
             "message": message,
             "icon": icon,
             "condition": condition,
+            "details": format_details(current),
+            "sun": format_sun(payload.get("daily", {})),
             "city": location.get("city", ""),
         }
 
