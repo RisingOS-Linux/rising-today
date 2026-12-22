@@ -1,3 +1,13 @@
 #!/usr/bin/make -f
+
 %:
 	dh $@
+
+# La credencial OAuth no está en git: se pasa al construir con RISING_TODAY_OAUTH
+override_dh_install:
+	dh_install
+ifneq ($(RISING_TODAY_OAUTH),)
+	install -Dm644 "$(RISING_TODAY_OAUTH)" debian/rising-today/usr/share/rising-today/oauth_config.json
+else
+	@echo "AVISO: paquete sin credencial OAuth (falta RISING_TODAY_OAUTH)"
+endif
