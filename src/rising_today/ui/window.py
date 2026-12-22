@@ -196,8 +196,15 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.clock_label.add_css_class("rt-clock")
         self.date_label = Gtk.Label(label="")
         self.date_label.add_css_class("rt-date")
+        # Hora y fecha centradas en el alto que sobra (la tarjeta iguala a Clima)
+        clock_group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        clock_group.set_vexpand(True)
+        clock_group.set_valign(Gtk.Align.CENTER)
         for w in (self.clock_label, self.date_label):
-            self.card_now.append(w)
+            clock_group.append(w)
+        self.card_now.append(clock_group)
+        # Que el vexpand de adentro no estire la fila ni mueva las de abajo
+        self.card_now.set_vexpand(False)
 
         # Tarjeta "Clima"
         self.weather_label = Gtk.Label(label=_("Cargando clima..."))
