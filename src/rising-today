@@ -36,7 +36,8 @@ from rising_today.ui.window import RisingTodayWindow
 
 # Segundos que se espera a que aparezca la bandeja al arrancar oculto; si no
 # aparece, se muestra la ventana para que la app no quede inalcanzable.
-HIDDEN_START_GRACE_SECONDS = 10
+# (al iniciar sesion el shell puede tardar en levantar la bandeja)
+HIDDEN_START_GRACE_SECONDS = 30
 
 
 class RisingTodayApp(Gtk.Application):

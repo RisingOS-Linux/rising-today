@@ -8,3 +8,4 @@ assets/icons/rising-today-tray.svg usr/share/icons/hicolor/scalable/apps
 locale/en/LC_MESSAGES/rising-today.mo usr/share/locale/en/LC_MESSAGES
 assets/style.css usr/share/rising-today
 assets/sway/60-rising-today.conf etc/sway/config.d
+assets/autostart/rising-today.desktop etc/xdg/autostart

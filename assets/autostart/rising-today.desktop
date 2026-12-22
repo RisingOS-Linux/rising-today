@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rising Today
+Name[en]=Rising Today
+Comment=Panel de inicio de RisingOS (arranca oculto en la bandeja)
+Comment[en]=RisingOS home dashboard (starts hidden in the tray)
+Exec=rising-today --hidden
+Icon=rising-today
+Terminal=false
+X-GNOME-Autostart-enabled=true
