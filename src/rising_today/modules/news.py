@@ -4,7 +4,8 @@ import urllib.request
 import urllib.error
 import xml.etree.ElementTree as ET
 
-from rising_today.module_base import BaseModule
+from rising_today.module_base import BaseModule, TemporaryFailureMixin
+from rising_today.i18n import _
 
 DB_PATH = os.path.expanduser("~/.local/share/rising-today/feeds.db")
 
@@ -20,7 +21,7 @@ class FeedValidationError(Exception):
     """La URL no es un feed RSS valido o no se pudo contactar."""
 
 
-class NewsModule(BaseModule):
+class NewsModule(TemporaryFailureMixin, BaseModule):
     """
     Noticias destacadas vía RSS. Las fuentes se guardan en SQLite y el
     usuario puede agregar/quitar las suyas (validadas al agregarlas, para
@@ -29,6 +30,7 @@ class NewsModule(BaseModule):
 
     name = "news"
     refresh_interval = 1800  # 30-60 min, arrancamos en el piso del rango
+    data_key = "items"
 
     def __init__(self, on_update, timeout=6):
         super().__init__(on_update)
@@ -88,19 +90,31 @@ class NewsModule(BaseModule):
         if root.find("./channel/item") is None:
             raise FeedValidationError("No parece ser un feed RSS 2.0 válido (sin <channel><item>).")
 
+    def failure_text(self):
+        return _("No se pudieron cargar las noticias, reintentando...")
+
     def fetch(self):
         feeds = self.list_feeds()
-        items = []
+        if not feeds:
+            return {"items": [], "message": _("No hay fuentes RSS configuradas.")}
+
+        items, errors = [], []
         for feed_url in feeds:
-            items.extend(self._fetch_feed(feed_url))
-        return items or None  # None = no pisar cache si todo fallo
+            try:
+                items.extend(self._fetch_feed(feed_url))
+            except (urllib.error.URLError, TimeoutError, ET.ParseError, ValueError, OSError) as exc:
+                errors.append(exc)
+
+        if len(errors) == len(feeds):
+            # Sin titulares previos no hay nada que conservar como "stale"
+            if not (self._cache or {}).get("items"):
+                self._cache = None
+            return self.temporary_failure(errors[0])
+        return {"items": items, "message": None}
 
     def _fetch_feed(self, feed_url):
-        try:
-            with urllib.request.urlopen(feed_url, timeout=self.timeout) as resp:
-                root = ET.fromstring(resp.read())
-        except (urllib.error.URLError, TimeoutError, ET.ParseError, OSError):
-            return []
+        with urllib.request.urlopen(feed_url, timeout=self.timeout) as resp:
+            root = ET.fromstring(resp.read())
 
         entries = []
         for item in root.findall("./channel/item")[:MAX_ITEMS_PER_FEED]:

@@ -508,7 +508,17 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
 
     def _render_news(self, data):
         self._clear_box(self.news_box)
-        for entry in data:
+        if data.get("stale"):
+            note = Gtk.Label(label=_("No se pudo actualizar, reintentando..."), wrap=True, xalign=0)
+            note.add_css_class("rt-secondary-text")
+            self.news_box.append(note)
+        entries = data.get("items", [])
+        if not entries:
+            message = data.get("message") or _("Sin noticias por ahora.")
+            self.news_box.append(Gtk.Label(label=message, wrap=True, xalign=0))
+            return
+
+        for entry in entries:
             button = Gtk.Button()
             button.add_css_class("rt-list-row")
             label = Gtk.Label(label=entry["title"], wrap=True, xalign=0)
