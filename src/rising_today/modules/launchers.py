@@ -9,8 +9,8 @@ DB_PATH = os.path.expanduser("~/.local/share/rising-today/launchers.db")
 
 class LaunchersModule(BaseModule):
     """
-    Lanzadores de apps favoritas — se reordenan solos segun frecuencia de
-    uso (mas usadas suben). Solo SQLite local, sin red.
+    Lanzadores de apps favoritas, en orden alfabetico estable (el uso se
+    cuenta, pero no cambia el orden). Solo SQLite local, sin red.
     """
 
     name = "launchers"
