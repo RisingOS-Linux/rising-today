@@ -46,19 +46,19 @@ Si el archivo no existe, los módulos de Google quedan sin configurar y el resto
 
 ## Instalación
 
-Dependencias: Python 3, GTK4 con PyGObject y libsecret.
+Dependencias: Python 3, GTK4 con PyGObject, libsecret y `python3-secretstorage`.
 
-Desde el código fuente:
-
-```bash
-sudo make install      # instala en /usr
-sudo make uninstall    # desinstala
-```
-
-Para generar un paquete `.deb`:
+Para generar el paquete `.deb` e instalarlo:
 
 ```bash
 make deb
+sudo apt install ../rising-today_*_all.deb
+```
+
+Para probarlo desde el código fuente, sin instalar:
+
+```bash
+python3 src/rising-today
 ```
 
 ## Estructura del proyecto
