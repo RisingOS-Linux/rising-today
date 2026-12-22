@@ -1,4 +1,6 @@
+import html
 import os
+import re
 import sqlite3
 import urllib.request
 import urllib.error
@@ -15,6 +17,14 @@ DEFAULT_FEEDS = [
 ]
 
 MAX_ITEMS_PER_FEED = 15
+
+
+def clean_title(raw):
+    """Titular en texto plano: sin etiquetas ni entidades HTML."""
+    text = html.unescape(raw)
+    text = re.sub(r"</?(br|p)\b[^<>]*>", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"</?[a-zA-Z][^<>]*>", "", text)
+    return " ".join(text.split())
 
 
 class FeedValidationError(Exception):
@@ -118,7 +128,7 @@ class NewsModule(TemporaryFailureMixin, BaseModule):
 
         entries = []
         for item in root.findall("./channel/item")[:MAX_ITEMS_PER_FEED]:
-            title = item.findtext("title", default="").strip()
+            title = clean_title(item.findtext("title", default=""))
             link = item.findtext("link", default="").strip()
             if title:
                 entries.append({"title": title, "link": link})
