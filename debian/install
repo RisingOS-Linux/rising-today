@@ -2,6 +2,8 @@ src/rising-today usr/bin
 src/rising_today/*.py usr/lib/rising_today
 src/rising_today/modules/*.py usr/lib/rising_today/modules
 src/rising_today/ui/*.py usr/lib/rising_today/ui
+src/rising_today/api/*.py usr/lib/rising_today/api
+src/rising_today/auth/*.py usr/lib/rising_today/auth
 assets/rising-today.desktop usr/share/applications
 assets/icons/rising-today.svg usr/share/icons/hicolor/scalable/apps
 assets/icons/rising-today-tray.svg usr/share/icons/hicolor/scalable/apps
