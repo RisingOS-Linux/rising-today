@@ -88,10 +88,13 @@ class WeatherModule(TemporaryFailureMixin, BaseModule):
         probs = hourly.get("precipitation_probability", [])
         times = hourly.get("time", [])
 
-        for i, code in enumerate(codes):
-            if code in RAIN_CODES and i < len(probs) and probs[i] >= 50:
-                hour = times[i][-5:] if i < len(times) else "?"
-                return _("Hoy lloverá alrededor de las {0}hs. No olvides paraguas \u2602").format(hour)
+        now = current.get("time", "")
+        for when, code, prob in zip(times, codes, probs):
+            # Solo lo que queda de hoy, en hora local de la ubicacion
+            if when[:10] != now[:10] or when[:13] < now[:13]:
+                continue
+            if code in RAIN_CODES and (prob or 0) >= 50:
+                return _("Hoy lloverá alrededor de las {0}hs. No olvides paraguas \u2602").format(when[-5:])
 
         temp = current.get("temperature_2m")
         if temp is not None and temp >= 30:
