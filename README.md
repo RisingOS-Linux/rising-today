@@ -2,6 +2,8 @@
 
 Tablero personal de escritorio para Linux, hecho con GTK4 y Python. Reúne en una sola ventana lo que necesitás mirar al empezar el día: la hora, el clima, tus citas, tus tareas, tus últimos correos, noticias, notas y tus aplicaciones favoritas.
 
+Vive en la bandeja del sistema: se muestra y se oculta con un clic, y mientras está oculto no usa la red.
+
 Forma parte del ecosistema de [RisingOS](https://rising-arrow.com/risingos), una distribución basada en Debian 13 (Trixie), pero se puede usar en cualquier sistema con las dependencias instaladas.
 
 ## Módulos
@@ -9,20 +11,31 @@ Forma parte del ecosistema de [RisingOS](https://rising-arrow.com/risingos), una
 | Módulo | Qué hace | Necesita Google |
 |---|---|---|
 | Reloj | Hora y fecha actual. No usa red. | No |
-| Clima | Temperatura y estado del tiempo, con datos de [Open-Meteo](https://open-meteo.com). | No |
-| Noticias | Titulares de feeds RSS. Podés administrar tus propias fuentes. | No |
+| Clima | Temperatura, condición, viento, humedad, amanecer, atardecer y un consejo del día, con datos de [Open-Meteo](https://open-meteo.com). | No |
+| Noticias | Ocho notas con su bajada, repartidas entre tus feeds RSS. | No |
 | Notas | Notas personales apiladas, guardadas localmente. | No |
 | Lanzadores | Tus apps favoritas, en orden alfabético. | No |
-| Agenda | Tus citas de hoy (calendario primario de Google Calendar). Solo lectura. | Sí |
+| Agenda | Tus citas de hoy del calendario principal, con horario, ubicación y color. Solo lectura. | Sí |
 | Tareas | Tus tareas pendientes de hoy (lista por defecto de Google Tasks). Solo lectura. | Sí |
-| Correo | Últimos correos recibidos de Gmail: asunto, remitente y hora. | Sí |
+| Correo | Correos nuevos de hoy y los últimos de Gmail, sin Promociones, Social ni Foros. | Sí |
+
+Si no hay red, cada módulo avisa, conserva los últimos datos y reintenta solo.
 
 ## Privacidad
 
 - **Solo lectura.** Rising Today nunca crea ni edita eventos, tareas ni correos.
-- **Correo sin contenido.** Usa el permiso `gmail.metadata`: ve asunto, remitente y hora, nunca el cuerpo del mensaje. Al hacer clic en un correo, se abre el hilo en Gmail web.
+- **Correo sin contenido.** Usa el permiso `gmail.metadata`: ve asunto, remitente, fecha y etiquetas, nunca el cuerpo del mensaje. Al hacer clic en un correo, se abre el hilo en Gmail web.
 - **Tokens protegidos.** La sesión con Google se guarda con libsecret (el llavero de tu sistema), no en archivos de texto.
 - **Datos locales.** Las notas, los feeds y los lanzadores se guardan en `~/.local/share/rising-today/`.
+- **Ubicación.** En el primer arranque se estima por tu dirección IP (ipapi.co). Podés cambiarla desde la tarjeta del clima.
+
+## Uso
+
+```bash
+rising-today            # muestra el panel, o lo alterna si ya está abierto
+rising-today --hidden   # arranca solo en la bandeja
+rising-today --quit     # cierra la aplicación
+```
 
 ## Conectar tu cuenta de Google
 
@@ -46,9 +59,9 @@ Tu archivo tiene prioridad sobre el del paquete (`/usr/share/rising-today/oauth_
 
 ## Instalación
 
-Dependencias: Python 3, GTK4 con PyGObject, libsecret y `python3-secretstorage`.
+Dependencias: Python 3, GTK4 con PyGObject, libsecret (con un servicio de llavero activo) y `python3-secretstorage`.
 
-Para generar el paquete `.deb` e instalarlo:
+Para construir el paquete `.deb` se necesitan además `debhelper` y `gettext`:
 
 ```bash
 make deb
@@ -64,7 +77,17 @@ RISING_TODAY_OAUTH="$HOME/.config/rising-today/oauth_config.json" make deb
 Para probarlo desde el código fuente, sin instalar:
 
 ```bash
+make mo                  # compila las traducciones
 python3 src/rising-today
+```
+
+## Traducciones
+
+El idioma original de los textos es el español. El catálogo en inglés está en `po/en.po`.
+
+```bash
+make po   # actualiza po/en.po con los textos del código
+make mo   # compila el catálogo
 ```
 
 ## Estructura del proyecto
@@ -75,7 +98,8 @@ src/rising_today/modules/   # un archivo por módulo
 src/rising_today/api/       # clientes de las APIs de Google
 src/rising_today/auth/      # OAuth2 + PKCE y almacenamiento de tokens
 src/rising_today/ui/        # interfaz GTK4
-po/, locale/                # traducciones (gettext)
+assets/                     # estilos, íconos, autoarranque y regla de Sway
+po/                         # traducciones (gettext)
 debian/                     # empaquetado
 ```
 
