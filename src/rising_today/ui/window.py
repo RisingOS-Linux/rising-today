@@ -567,6 +567,8 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             button.add_css_class("rt-list-row")
             label_text = "{0}\n{1} \u2014 {2}".format(msg["subject"], msg["sender"], msg["time"])
             label = Gtk.Label(label=label_text, wrap=True, xalign=0)
+            if msg.get("unread"):
+                label.add_css_class("rt-unread")
             button.set_child(label)
             button.connect("clicked", self._make_mail_click_handler(msg["thread_id"]))
             self.mail_box.append(button)

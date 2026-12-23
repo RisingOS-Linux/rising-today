@@ -50,19 +50,17 @@ def fetch_recent_messages(access_token, max_results=MAX_RESULTS, timeout=10):
     con los ultimos correos de la bandeja de entrada. Lanza GoogleApiError
     si la API responde con error.
     """
-    list_params = {
-        "maxResults": str(max_results),
-        "labelIds": "INBOX",
-    }
-    list_url = LIST_ENDPOINT + "?" + urllib.parse.urlencode(list_params)
-    list_payload = _get_json(list_url, access_token, timeout)
+    skip = set()
+    for category in SKIP_CATEGORIES:
+        skip.update(_list_ids(access_token, [category], timeout))
+    inbox = _list_ids(access_token, ["INBOX"], timeout)
 
     messages = []
-    for item in list_payload.get("messages", []):
+    for msg_id in [i for i in inbox if i not in skip][:max_results]:
         detail_params = urllib.parse.urlencode(
             [("format", "metadata"), ("metadataHeaders", "Subject"), ("metadataHeaders", "From")]
         )
-        detail_url = GET_ENDPOINT.format(id=item["id"]) + "?" + detail_params
+        detail_url = GET_ENDPOINT.format(id=msg_id) + "?" + detail_params
         detail = _get_json(detail_url, access_token, timeout)
 
         headers = {h["name"]: h["value"] for h in detail.get("payload", {}).get("headers", [])}
@@ -73,13 +71,15 @@ def fetch_recent_messages(access_token, max_results=MAX_RESULTS, timeout=10):
         time_str = ""
         if internal_date_ms:
             dt = datetime.fromtimestamp(internal_date_ms / 1000).astimezone()
-            time_str = dt.strftime("%H:%M")
+            today = dt.date() == datetime.now().date()
+            time_str = dt.strftime("%H:%M" if today else "%d/%m")
 
         messages.append({
             "subject": subject,
             "sender": sender,
             "time": time_str,
-            "thread_id": detail.get("threadId", item["id"]),
+            "unread": "UNREAD" in detail.get("labelIds", []),
+            "thread_id": detail.get("threadId", msg_id),
         })
 
     return messages
@@ -92,8 +92,13 @@ _received_ms = {}  # id -> internalDate (no cambia nunca)
 
 
 def _unread_ids(access_token, label, timeout):
+    return _list_ids(access_token, [label, "UNREAD"], timeout)
+
+
+def _list_ids(access_token, labels, timeout):
+    """Ids que tienen todas esas etiquetas, los mas nuevos primero (max. 500)."""
     params = urllib.parse.urlencode(
-        [("labelIds", label), ("labelIds", "UNREAD"), ("maxResults", "500")]
+        [("labelIds", label) for label in labels] + [("maxResults", "500")]
     )
     payload = _get_json(LIST_ENDPOINT + "?" + params, access_token, timeout)
     return [item["id"] for item in payload.get("messages", [])]
