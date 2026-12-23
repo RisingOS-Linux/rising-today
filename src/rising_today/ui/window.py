@@ -614,7 +614,17 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
                 source.set_ellipsize(Pango.EllipsizeMode.END)
                 source.add_css_class("rt-secondary-text")
                 label.append(source)
-            label.append(Gtk.Label(label=entry["title"], wrap=True, xalign=0))
+            title = Gtk.Label(label=entry["title"], wrap=True, xalign=0)
+            title.add_css_class("rt-body-text")
+            label.append(title)
+            if entry.get("summary"):
+                summary = Gtk.Label(label=entry["summary"], wrap=True, xalign=0)
+                summary.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+                summary.set_lines(2)
+                summary.set_ellipsize(Pango.EllipsizeMode.END)
+                summary.set_max_width_chars(40)
+                summary.add_css_class("rt-secondary-text")
+                label.append(summary)
             button.set_child(label)
             if entry.get("link"):
                 button.connect("clicked", self._make_news_click_handler(entry["link"]))

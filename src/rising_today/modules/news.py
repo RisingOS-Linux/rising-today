@@ -160,6 +160,7 @@ class NewsModule(TemporaryFailureMixin, BaseModule):
             if title:
                 entries.append({
                     "title": title, "link": link, "feed": feed_url, "source": source,
+                    "summary": clean_title(item.findtext("description", default="")),
                     "date": parse_date(item.findtext("pubDate", default="")),
                 })
         return entries
