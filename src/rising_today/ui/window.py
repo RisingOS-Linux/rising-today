@@ -5,7 +5,7 @@ import webbrowser
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GLib, Gdk
+from gi.repository import Gtk, GLib, Gdk, Pango
 
 from rising_today.i18n import _
 from rising_today.paths import ASSETS_DIR
@@ -448,6 +448,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
 
     def _render_calendar(self, data):
         self._clear_box(self.calendar_events_box)
+        self.calendar_label.set_visible(True)
 
         if not data.get("configured"):
             self.google_connect_button.set_visible(True)
@@ -465,13 +466,32 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.calendar_label.set_label(data.get("message") or _("Sin citas para hoy."))
             return
 
-        self.calendar_label.set_label("")
+        self.calendar_label.set_visible(False)
         for event in events:
-            if event["all_day"]:
-                text = event["summary"]
-            else:
-                text = "{0} \u2014 {1}".format(event["start"], event["summary"])
-            self.calendar_events_box.append(Gtk.Label(label=text, wrap=True, xalign=0))
+            self.calendar_events_box.append(self._build_event_row(event))
+
+    def _build_event_row(self, event):
+        row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        row.add_css_class("rt-event")
+        if event["all_day"]:
+            when = _("Todo el día")
+        elif event.get("end"):
+            when = "{0} \u2013 {1}".format(event["start"], event["end"])
+        else:
+            when = event["start"]
+        time_label = Gtk.Label(label=when, xalign=0)
+        time_label.add_css_class("rt-secondary-text")
+        row.append(time_label)
+        title = Gtk.Label(label=event["summary"], wrap=True, xalign=0)
+        title.add_css_class("rt-body-text")
+        row.append(title)
+        if event.get("location"):
+            place = Gtk.Label(label=event["location"], xalign=0)
+            place.set_ellipsize(Pango.EllipsizeMode.END)
+            place.set_max_width_chars(30)
+            place.add_css_class("rt-secondary-text")
+            row.append(place)
+        return row
 
     def _render_tasks(self, data):
         self._clear_box(self.tasks_box)

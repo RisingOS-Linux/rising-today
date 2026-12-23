@@ -65,10 +65,17 @@ def fetch_todays_events(access_token, timeout=10):
     for item in payload.get("items", []):
         summary = item.get("summary", "(sin título)")
         start_info = item.get("start", {})
+        end_info = item.get("end", {})
+        location = " ".join(item.get("location", "").split())
         if "dateTime" in start_info:
             dt = datetime.fromisoformat(start_info["dateTime"])
-            events.append({"summary": summary, "start": dt.strftime("%H:%M"), "all_day": False})
+            end = ""
+            if "dateTime" in end_info:
+                end = datetime.fromisoformat(end_info["dateTime"]).strftime("%H:%M")
+            events.append({"summary": summary, "start": dt.strftime("%H:%M"), "end": end,
+                           "location": location, "all_day": False})
         elif "date" in start_info:
-            events.append({"summary": summary, "start": None, "all_day": True})
+            events.append({"summary": summary, "start": None, "end": "",
+                           "location": location, "all_day": True})
 
     return events
