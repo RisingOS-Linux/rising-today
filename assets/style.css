@@ -114,6 +114,13 @@ window.rt-main {
     margin-bottom: 6px;
 }
 
+/* "Tenés X correos nuevos hoy" */
+.rt-mail-summary {
+    font-weight: 700;
+    color: #eef0f3;
+    padding: 0 4px 4px 4px;
+}
+
 /* Fila de lista limpia (correos, noticias) -- SIN chrome de boton del
    sistema: transparente en reposo, con una linea divisoria fina y un
    resalte suave solo al pasar el mouse. Evita el efecto "celda de

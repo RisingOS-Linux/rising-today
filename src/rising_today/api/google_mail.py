@@ -85,5 +85,46 @@ def fetch_recent_messages(access_token, max_results=MAX_RESULTS, timeout=10):
     return messages
 
 
+# CATEGORY_UPDATES cuenta: asi marca la API correos que la web muestra en "Principal"
+SKIP_CATEGORIES = ("CATEGORY_PROMOTIONS", "CATEGORY_SOCIAL", "CATEGORY_FORUMS")
+NEW_LIMIT = 50
+_received_ms = {}  # id -> internalDate (no cambia nunca)
+
+
+def _unread_ids(access_token, label, timeout):
+    params = urllib.parse.urlencode(
+        [("labelIds", label), ("labelIds", "UNREAD"), ("maxResults", "500")]
+    )
+    payload = _get_json(LIST_ENDPOINT + "?" + params, access_token, timeout)
+    return [item["id"] for item in payload.get("messages", [])]
+
+
+def count_new_today(access_token, timeout=10):
+    """
+    Sin leer de la bandeja llegados hoy, sin las categorias automaticas.
+    Deja de contar al pasar NEW_LIMIT.
+    """
+    skip = set()
+    for category in SKIP_CATEGORIES:
+        skip.update(_unread_ids(access_token, category, timeout))
+    midnight = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    midnight_ms = midnight.timestamp() * 1000
+
+    count = 0
+    for msg_id in _unread_ids(access_token, "INBOX", timeout):  # mas nuevos primero
+        if msg_id in skip:
+            continue
+        if msg_id not in _received_ms:
+            url = GET_ENDPOINT.format(id=msg_id) + "?format=metadata&metadataHeaders=From"
+            detail = _get_json(url, access_token, timeout)
+            _received_ms[msg_id] = int(detail.get("internalDate", "0"))
+        if _received_ms[msg_id] < midnight_ms:
+            break
+        count += 1
+        if count > NEW_LIMIT:
+            break
+    return count
+
+
 def thread_url(thread_id):
     return GMAIL_THREAD_URL.format(thread_id=thread_id)

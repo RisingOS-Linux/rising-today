@@ -551,6 +551,10 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             note = Gtk.Label(label=_("No se pudo actualizar, reintentando..."), xalign=0)
             note.add_css_class("rt-secondary-text")
             self.mail_box.append(note)
+        if data.get("summary"):
+            summary = Gtk.Label(label=data["summary"], wrap=True, xalign=0)
+            summary.add_css_class("rt-mail-summary")
+            self.mail_box.append(summary)
         messages = data.get("messages", [])
         if not messages:
             self.mail_box.append(
