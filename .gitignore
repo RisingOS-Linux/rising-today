@@ -24,3 +24,6 @@ oauth_config.json
 credentials.json
 token.json
 .env
+
+# Catálogos compilados (se generan con make)
+locale/
