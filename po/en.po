@@ -1,15 +1,12 @@
-# English translations for PACKAGE package.
-# Copyright (C) 2026 THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
-# Automatically generated, 2026.
-#
+# English translations for Rising Today.
+# This file is distributed under the same license as the Rising Today package.
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: rising-today\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-07-18 21:35-0300\n"
-"PO-Revision-Date: 2026-07-18 21:35-0300\n"
-"Last-Translator: Automatically generated\n"
+"POT-Creation-Date: 2026-12-23 08:20-0300\n"
+"PO-Revision-Date: 2026-12-23 08:30-0300\n"
+"Last-Translator: Francisco Galaso <franciscogalaso@rising-arrow.com>\n"
 "Language-Team: none\n"
 "Language: en_US\n"
 "MIME-Version: 1.0\n"
@@ -17,63 +14,435 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/rising_today/modules/calendar.py:16
+#: src/rising-today:53
+msgid "Arranca oculto, solo en la bandeja del sistema"
+msgstr "Start hidden, only in the system tray"
+
+#: src/rising-today:57
+msgid "Cierra la instancia en ejecucion"
+msgstr "Quit the running instance"
+
+#: src/rising-today:104
+msgid "Mostrar / Ocultar"
+msgstr "Show / Hide"
+
+#: src/rising-today:106
+msgid "Salir"
+msgstr "Quit"
+
+#: src/rising_today/api/google_calendar.py:107
+msgid "(sin título)"
+msgstr "(no title)"
+
+#: src/rising_today/api/google_mail.py:68
+msgid "(sin asunto)"
+msgstr "(no subject)"
+
+#: src/rising_today/auth/google_auth.py:59
+msgid "Falta configurar Google en ~/.config/rising-today/oauth_config.json"
+msgstr "Google is not set up in ~/.config/rising-today/oauth_config.json"
+
+#: src/rising_today/auth/google_auth.py:102
+msgid "Timeout esperando la respuesta del navegador."
+msgstr "Timed out waiting for the browser."
+
+#: src/rising_today/auth/google_auth.py:104
+#, python-brace-format
+msgid "Login cancelado o denegado: {0}"
+msgstr "Sign-in canceled or denied: {0}"
+
+#: src/rising_today/auth/google_auth.py:107
+msgid "El parametro state no coincide, se descarta la respuesta."
+msgstr "The state parameter does not match, response discarded."
+
+#: src/rising_today/auth/google_auth.py:137
+#, python-brace-format
+msgid "Google rechazo el pedido de token: {0}"
+msgstr "Google rejected the token request: {0}"
+
+#: src/rising_today/auth/google_auth.py:140
+#, python-brace-format
+msgid "Google respondio {0} al pedir el token"
+msgstr "Google returned {0} when requesting the token"
+
+#: src/rising_today/auth/google_auth.py:144
+#, python-brace-format
+msgid "No se pudo contactar a Google: {0}"
+msgstr "Could not reach Google: {0}"
+
+#: src/rising_today/auth/loopback_server.py:43
+msgid "Autenticación cancelada"
+msgstr "Sign-in canceled"
+
+#: src/rising_today/auth/loopback_server.py:44
+msgid "Podés cerrar esta pestaña y volver a Rising Today."
+msgstr "You can close this tab and go back to Rising Today."
+
+#: src/rising_today/auth/loopback_server.py:46
+msgid "¡Listo!"
+msgstr "All set!"
+
+#: src/rising_today/auth/loopback_server.py:47
+msgid "Ya podés cerrar esta pestaña y volver a Rising Today."
+msgstr "You can now close this tab and go back to Rising Today."
+
+#: src/rising_today/modules/calendar.py:24
+msgid "No se pudo cargar la agenda, reintentando..."
+msgstr "Could not load your schedule, retrying..."
+
+#: src/rising_today/modules/calendar.py:28
+#: src/rising_today/modules/calendar.py:34
 msgid "Sin proveedor de calendario configurado."
-msgstr "Sin proveedor de calendario configurado."
+msgstr "No calendar provider set up."
 
-#: src/rising_today/modules/mail.py:16
+#: src/rising_today/modules/calendar.py:36 src/rising_today/modules/mail.py:50
+#: src/rising_today/modules/tasks.py:38
+msgid "La sesión de Google venció, reconectá."
+msgstr "Your Google session expired, please reconnect."
+
+#: src/rising_today/modules/calendar.py:42 src/rising_today/ui/window.py:466
+msgid "Sin citas para hoy."
+msgstr "No events today."
+
+#: src/rising_today/modules/clock.py:20
+msgid "%A, %d de %B"
+msgstr "%A, %B %d"
+
+#: src/rising_today/modules/mail.py:13
+msgid "No tenés correos nuevos hoy."
+msgstr "You have no new emails today."
+
+#: src/rising_today/modules/mail.py:15
+msgid "Tenés 1 correo nuevo hoy"
+msgstr "You have 1 new email today"
+
+#: src/rising_today/modules/mail.py:17
+#, python-brace-format
+msgid "Tenés más de {0} correos nuevos hoy"
+msgstr "You have more than {0} new emails today"
+
+#: src/rising_today/modules/mail.py:18
+#, python-brace-format
+msgid "Tenés {0} correos nuevos hoy"
+msgstr "You have {0} new emails today"
+
+#: src/rising_today/modules/mail.py:38
+msgid "No se pudo cargar el correo, reintentando..."
+msgstr "Could not load your mail, retrying..."
+
+#: src/rising_today/modules/mail.py:42 src/rising_today/modules/mail.py:48
 msgid "Sin cuenta de correo configurada."
-msgstr "Sin cuenta de correo configurada."
+msgstr "No email account set up."
 
-#: src/rising_today/modules/tasks.py:17
+#: src/rising_today/modules/mail.py:56 src/rising_today/ui/window.py:561
+msgid "Sin correos nuevos."
+msgstr "No new emails."
+
+#: src/rising_today/modules/news.py:122 src/rising_today/ui/window.py:881
+#: src/rising_today/ui/window.py:883
+#, python-brace-format
+msgid "No se pudo conectar: {0}"
+msgstr "Could not connect: {0}"
+
+#: src/rising_today/modules/news.py:124
+#, python-brace-format
+msgid "No es un XML válido: {0}"
+msgstr "Not valid XML: {0}"
+
+#: src/rising_today/modules/news.py:127
+msgid "No parece ser un feed RSS 2.0 válido (sin <channel><item>)."
+msgstr "This does not look like a valid RSS 2.0 feed (no <channel><item>)."
+
+#: src/rising_today/modules/news.py:130
+msgid "No se pudieron cargar las noticias, reintentando..."
+msgstr "Could not load the news, retrying..."
+
+#: src/rising_today/modules/news.py:135
+msgid "No hay fuentes RSS configuradas."
+msgstr "No RSS feeds set up."
+
+#: src/rising_today/modules/tasks.py:26
+msgid "No se pudieron cargar las tareas, reintentando..."
+msgstr "Could not load your tasks, retrying..."
+
+#: src/rising_today/modules/tasks.py:30 src/rising_today/modules/tasks.py:36
 msgid "Sin integración de tareas configurada."
-msgstr "Sin integración de tareas configurada."
+msgstr "No task integration set up."
+
+#: src/rising_today/modules/tasks.py:44
+msgid "Sin tareas pendientes."
+msgstr "No pending tasks."
+
+#: src/rising_today/modules/weather.py:27
+msgid "Despejado"
+msgstr "Clear"
+
+#: src/rising_today/modules/weather.py:28
+msgid "Mayormente despejado"
+msgstr "Mostly clear"
+
+#: src/rising_today/modules/weather.py:29
+msgid "Parcialmente nublado"
+msgstr "Partly cloudy"
+
+#: src/rising_today/modules/weather.py:30
+msgid "Nublado"
+msgstr "Cloudy"
+
+#: src/rising_today/modules/weather.py:31
+msgid "Niebla"
+msgstr "Fog"
+
+#: src/rising_today/modules/weather.py:32
+msgid "Llovizna"
+msgstr "Drizzle"
+
+#: src/rising_today/modules/weather.py:33
+msgid "Llovizna helada"
+msgstr "Freezing drizzle"
+
+#: src/rising_today/modules/weather.py:34
+msgid "Lluvia"
+msgstr "Rain"
+
+#: src/rising_today/modules/weather.py:35
+msgid "Lluvia helada"
+msgstr "Freezing rain"
+
+#: src/rising_today/modules/weather.py:36
+msgid "Nieve"
+msgstr "Snow"
+
+#: src/rising_today/modules/weather.py:37
+msgid "Chaparrones"
+msgstr "Showers"
+
+#: src/rising_today/modules/weather.py:38
+msgid "Chaparrones de nieve"
+msgstr "Snow showers"
+
+#: src/rising_today/modules/weather.py:39
+msgid "Tormenta"
+msgstr "Thunderstorm"
+
+#: src/rising_today/modules/weather.py:52
+#, python-brace-format
+msgid "Viento {0} km/h"
+msgstr "Wind {0} km/h"
+
+#: src/rising_today/modules/weather.py:55
+#, python-brace-format
+msgid "Humedad {0} %"
+msgstr "Humidity {0}%"
 
 #: src/rising_today/modules/weather.py:62
 #, python-brace-format
-msgid "Hoy lloverá alrededor de las {0}hs. No olvides paraguas ☂"
-msgstr "Hoy lloverá alrededor de las {0}hs. No olvides paraguas ☂"
+msgid "Amanece {0}"
+msgstr "Sunrise {0}"
 
-#: src/rising_today/modules/weather.py:66
+#: src/rising_today/modules/weather.py:62
+#, python-brace-format
+msgid "Atardece {0}"
+msgstr "Sunset {0}"
+
+#: src/rising_today/modules/weather.py:85
+msgid "No se pudo cargar el clima, reintentando..."
+msgstr "Could not load the weather, retrying..."
+
+#: src/rising_today/modules/weather.py:117
+msgid "Tormenta en la zona, mejor quedate a resguardo."
+msgstr "Thunderstorm in the area, better stay indoors."
+
+#: src/rising_today/modules/weather.py:119
+msgid "Está lloviendo, salí con paraguas ☂"
+msgstr "It's raining, take an umbrella ☂"
+
+#: src/rising_today/modules/weather.py:123
+#, python-brace-format
+msgid "Se esperan tormentas cerca de las {0}hs."
+msgstr "Thunderstorms expected around {0}."
+
+#: src/rising_today/modules/weather.py:126
+#, python-brace-format
+msgid "Puede llover cerca de las {0}hs. Llevá paraguas ☂"
+msgstr "It may rain around {0}. Take an umbrella ☂"
+
+#: src/rising_today/modules/weather.py:132
+msgid "Calor fuerte, evitá el sol y tomá agua."
+msgstr "Extreme heat, avoid the sun and drink water."
+
+#: src/rising_today/modules/weather.py:134
 msgid "Día caluroso, hidratate bien."
-msgstr "Día caluroso, hidratate bien."
+msgstr "Hot day, stay hydrated."
 
-#: src/rising_today/modules/weather.py:68
-msgid "Día frío, abrigate."
-msgstr "Día frío, abrigate."
+#: src/rising_today/modules/weather.py:136
+msgid "Mucho frío, abrigate bien."
+msgstr "Very cold, bundle up."
 
-#: src/rising_today/modules/weather.py:69
+#: src/rising_today/modules/weather.py:138
+msgid "Está fresco, llevá un abrigo."
+msgstr "It's chilly, take a jacket."
+
+#: src/rising_today/modules/weather.py:141
+msgid "Mucho viento, asegurá lo que pueda volarse."
+msgstr "Very windy, secure anything that could blow away."
+
+#: src/rising_today/modules/weather.py:143
+msgid "Hay niebla, manejá con precaución."
+msgstr "It's foggy, drive carefully."
+
+#: src/rising_today/modules/weather.py:145
+msgid "Noche tranquila, que descanses."
+msgstr "Quiet night, rest well."
+
+#: src/rising_today/modules/weather.py:146
 msgid "Buen día para tus planes de hoy."
-msgstr "Buen día para tus planes de hoy."
+msgstr "A good day for your plans."
 
-#: src/rising_today/ui/window.py:27
+#: src/rising_today/ui/window.py:43
 msgid "Rising Today"
 msgstr "Rising Today"
 
-#: src/rising_today/ui/window.py:39
+#: src/rising_today/ui/window.py:73
 msgid "Ahora"
-msgstr "Ahora"
+msgstr "Now"
 
-#: src/rising_today/ui/window.py:40
-msgid "Agenda"
-msgstr "Agenda"
+#: src/rising_today/ui/window.py:74
+msgid "Clima"
+msgstr "Weather"
 
-#: src/rising_today/ui/window.py:41
+#: src/rising_today/ui/window.py:75
+msgid "Mi agenda"
+msgstr "My schedule"
+
+#: src/rising_today/ui/window.py:76
+msgid "Mis aplicaciones favoritas"
+msgstr "My favorite apps"
+
+#: src/rising_today/ui/window.py:77
 msgid "Noticias"
-msgstr "Noticias"
+msgstr "News"
 
-#: src/rising_today/ui/window.py:42
-msgid "Notas y correo"
-msgstr "Notas y correo"
+#: src/rising_today/ui/window.py:78
+msgid "Correo"
+msgstr "Mail"
 
-#: src/rising_today/ui/window.py:64
+#: src/rising_today/ui/window.py:79
+msgid "Notas personales"
+msgstr "Personal notes"
+
+#: src/rising_today/ui/window.py:210
 msgid "Cargando clima..."
-msgstr "Cargando clima..."
+msgstr "Loading weather..."
 
-#: src/rising_today/ui/window.py:71
+#: src/rising_today/ui/window.py:241 src/rising_today/ui/window.py:372
+msgid "Cambiar ubicación"
+msgstr "Change location"
+
+#: src/rising_today/ui/window.py:243 src/rising_today/ui/window.py:461
+#: src/rising_today/ui/window.py:525 src/rising_today/ui/window.py:551
+#: src/rising_today/ui/window.py:605
+msgid "No se pudo actualizar, reintentando..."
+msgstr "Could not update, retrying..."
+
+#: src/rising_today/ui/window.py:256
+msgid "+ Agregar lanzador"
+msgstr "+ Add launcher"
+
+#: src/rising_today/ui/window.py:262
 msgid "Cargando citas..."
-msgstr "Cargando citas..."
+msgstr "Loading events..."
 
-#: src/rising_today/ui/window.py:72
+#: src/rising_today/ui/window.py:265 src/rising_today/ui/window.py:294
+#: src/rising_today/ui/window.py:879
+msgid "Conectar Google"
+msgstr "Connect Google"
+
+#: src/rising_today/ui/window.py:270
+msgid "Mis tareas"
+msgstr "My tasks"
+
+#: src/rising_today/ui/window.py:272
 msgid "Cargando tareas..."
-msgstr "Cargando tareas..."
+msgstr "Loading tasks..."
+
+#: src/rising_today/ui/window.py:287 src/rising_today/ui/window.py:648
+msgid "Fuentes RSS"
+msgstr "RSS feeds"
+
+#: src/rising_today/ui/window.py:299
+msgid "Cargando correo..."
+msgstr "Loading mail..."
+
+#: src/rising_today/ui/window.py:300
+msgid "Abrir cliente de correo"
+msgstr "Open mail client"
+
+#: src/rising_today/ui/window.py:311
+msgid "Nueva nota..."
+msgstr "New note..."
+
+#: src/rising_today/ui/window.py:383
+msgid "Nombre de tu ciudad..."
+msgstr "Your city name..."
+
+#: src/rising_today/ui/window.py:385 src/rising_today/ui/window.py:425
+msgid "Buscar"
+msgstr "Search"
+
+#: src/rising_today/ui/window.py:406
+msgid "Buscando..."
+msgstr "Searching..."
+
+#: src/rising_today/ui/window.py:429
+msgid "No se encontraron resultados."
+msgstr "No results found."
+
+#: src/rising_today/ui/window.py:498
+msgid "Todo el día"
+msgstr "All day"
+
+#: src/rising_today/ui/window.py:530
+msgid "Sin tareas para hoy."
+msgstr "No tasks for today."
+
+#: src/rising_today/ui/window.py:592
+msgid "No se encontró un cliente de correo instalado/configurado."
+msgstr "No mail client installed or set up."
+
+#: src/rising_today/ui/window.py:610
+msgid "Sin noticias por ahora."
+msgstr "No news for now."
+
+#: src/rising_today/ui/window.py:658
+msgid "Fuentes actuales:"
+msgstr "Current feeds:"
+
+#: src/rising_today/ui/window.py:667
+msgid "URL del feed RSS..."
+msgstr "RSS feed URL..."
+
+#: src/rising_today/ui/window.py:669 src/rising_today/ui/window.py:727
+#: src/rising_today/ui/window.py:732
+msgid "Agregar"
+msgstr "Add"
+
+#: src/rising_today/ui/window.py:697
+msgid "Validando..."
+msgstr "Checking..."
+
+#: src/rising_today/ui/window.py:810
+msgid "Agregar lanzador"
+msgstr "Add launcher"
+
+#: src/rising_today/ui/window.py:821
+msgid "Buscar aplicación..."
+msgstr "Search apps..."
+
+#: src/rising_today/ui/window.py:860
+msgid "Abriendo navegador..."
+msgstr "Opening browser..."
+
+#: src/rising_today/ui/window.py:874
+msgid "Conectado ✓"
+msgstr "Connected ✓"
