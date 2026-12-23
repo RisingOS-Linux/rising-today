@@ -470,9 +470,30 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         for event in events:
             self.calendar_events_box.append(self._build_event_row(event))
 
+    _event_color_classes = set()
+
+    def _event_color_class(self, color):
+        """Clase CSS para un color "#rrggbb" (GTK4 no tiene estilo por widget)."""
+        if not color:
+            return None
+        name = "rt-c-" + color[1:].lower()
+        if name not in self._event_color_classes:
+            provider = Gtk.CssProvider()
+            provider.load_from_string(
+                ".rt-event.{0} {{ border-left-color: {1}; }}".format(name, color)
+            )
+            Gtk.StyleContext.add_provider_for_display(
+                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
+            )
+            self._event_color_classes.add(name)
+        return name
+
     def _build_event_row(self, event):
         row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         row.add_css_class("rt-event")
+        color_class = self._event_color_class(event.get("color"))
+        if color_class:
+            row.add_css_class(color_class)
         if event["all_day"]:
             when = _("Todo el día")
         elif event.get("end"):
