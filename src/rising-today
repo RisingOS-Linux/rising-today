@@ -50,11 +50,11 @@ class RisingTodayApp(Gtk.Application):
         self.tray = None
         self.add_main_option(
             "hidden", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
-            "Arranca oculto, solo en la bandeja del sistema", None,
+            _("Arranca oculto, solo en la bandeja del sistema"), None,
         )
         self.add_main_option(
             "quit", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
-            "Cierra la instancia en ejecucion", None,
+            _("Cierra la instancia en ejecucion"), None,
         )
 
     # --- puntos de entrada ------------------------------------------------

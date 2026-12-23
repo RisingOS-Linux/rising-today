@@ -13,6 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, time as dtime
+from rising_today.i18n import _
 
 EVENTS_ENDPOINT = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 
@@ -103,7 +104,7 @@ def fetch_todays_events(access_token, timeout=10):
 
     events = []
     for item in payload.get("items", []):
-        summary = item.get("summary", "(sin título)")
+        summary = item.get("summary", _("(sin título)"))
         start_info = item.get("start", {})
         end_info = item.get("end", {})
         ids = {"label_id": item.get("eventLabelId"), "color_id": item.get("colorId")}

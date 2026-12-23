@@ -119,12 +119,12 @@ class NewsModule(TemporaryFailureMixin, BaseModule):
             with urllib.request.urlopen(url, timeout=self.timeout) as resp:
                 root = ET.fromstring(resp.read())
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise FeedValidationError("No se pudo conectar: {0}".format(exc))
+            raise FeedValidationError(_("No se pudo conectar: {0}").format(exc))
         except ET.ParseError as exc:
-            raise FeedValidationError("No es un XML válido: {0}".format(exc))
+            raise FeedValidationError(_("No es un XML válido: {0}").format(exc))
 
         if root.find("./channel/item") is None:
-            raise FeedValidationError("No parece ser un feed RSS 2.0 válido (sin <channel><item>).")
+            raise FeedValidationError(_("No parece ser un feed RSS 2.0 válido (sin <channel><item>)."))
 
     def failure_text(self):
         return _("No se pudieron cargar las noticias, reintentando...")

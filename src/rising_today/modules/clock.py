@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from rising_today.module_base import BaseModule
+from rising_today.i18n import _
 
 
 class ClockModule(BaseModule):
@@ -16,5 +17,5 @@ class ClockModule(BaseModule):
         self.retry_in = 60.05 - now.second - now.microsecond / 1e6
         return {
             "time": now.strftime("%H:%M"),
-            "date": now.strftime("%A, %d de %B"),
+            "date": now.strftime(_("%A, %d de %B")),
         }

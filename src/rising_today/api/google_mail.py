@@ -12,6 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
+from rising_today.i18n import _
 
 LIST_ENDPOINT = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
 GET_ENDPOINT = "https://gmail.googleapis.com/gmail/v1/users/me/messages/{id}"
@@ -64,7 +65,7 @@ def fetch_recent_messages(access_token, max_results=MAX_RESULTS, timeout=10):
         detail = _get_json(detail_url, access_token, timeout)
 
         headers = {h["name"]: h["value"] for h in detail.get("payload", {}).get("headers", [])}
-        subject = headers.get("Subject", "(sin asunto)")
+        subject = headers.get("Subject", _("(sin asunto)"))
         sender = _extract_sender_name(headers.get("From"))
 
         internal_date_ms = int(detail.get("internalDate", "0"))

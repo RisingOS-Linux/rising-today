@@ -16,6 +16,7 @@ from rising_today.auth import pkce, token_store
 from rising_today.auth.loopback_server import LoopbackServer
 from rising_today.auth_base import BaseAuthProvider
 from rising_today.config import get_provider_config
+from rising_today.i18n import _
 
 AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
@@ -55,7 +56,7 @@ class GoogleAuthProvider(BaseAuthProvider):
     def _require_config(self):
         if not self._config:
             raise GoogleAuthNotConfigured(
-                "Falta configurar Google en ~/.config/rising-today/oauth_config.json"
+                _("Falta configurar Google en ~/.config/rising-today/oauth_config.json")
             )
         return self._config
 
@@ -98,12 +99,12 @@ class GoogleAuthProvider(BaseAuthProvider):
         result = server.wait_for_callback(timeout=browser_timeout)
 
         if result is None:
-            raise TimeoutError("Timeout esperando la respuesta del navegador.")
+            raise TimeoutError(_("Timeout esperando la respuesta del navegador."))
         if result.get("error"):
-            raise PermissionError("Login cancelado o denegado: {0}".format(result["error"]))
+            raise PermissionError(_("Login cancelado o denegado: {0}").format(result["error"]))
         if result.get("state") != state:
             # posible CSRF o respuesta de otra request vieja: nunca continuar
-            raise PermissionError("El parametro state no coincide, se descarta la respuesta.")
+            raise PermissionError(_("El parametro state no coincide, se descarta la respuesta."))
 
         tokens = self._exchange_code(config, result["code"], redirect_uri, code_verifier)
         token_store.save_tokens(PROVIDER_NAME, tokens)
@@ -133,14 +134,14 @@ class GoogleAuthProvider(BaseAuthProvider):
             body = exc.read().decode("utf-8", errors="replace")
             if exc.code in (400, 401, 403):
                 # Rechazo real (refresh_token revocado o vencido, cliente invalido).
-                raise PermissionError("Google rechazo el pedido de token: {0}".format(body))
+                raise PermissionError(_("Google rechazo el pedido de token: {0}").format(body))
             # 429 / 5xx: problema pasajero de Google, no una sesion perdida.
             raise GoogleAuthTemporaryError(
-                "Google respondio {0} al pedir el token".format(exc.code)
+                _("Google respondio {0} al pedir el token").format(exc.code)
             )
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise GoogleAuthTemporaryError(
-                "No se pudo contactar a Google: {0}".format(exc)
+                _("No se pudo contactar a Google: {0}").format(exc)
             )
 
         now = time.time()
