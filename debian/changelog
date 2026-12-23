@@ -1,3 +1,21 @@
+rising-today (0.2.0) trixie; urgency=medium
+
+  * Panel residente en la bandeja: mostrar y ocultar, menú, autoarranque y
+    regla de Sway. Los módulos se pausan con el panel oculto.
+  * Ventana translúcida con diseño adaptable al ancho.
+  * Agenda, tareas y correo de Google (solo lectura, OAuth2 con PKCE).
+  * Clima con ícono según la condición, viento, humedad, amanecer, atardecer
+    y frases contextuales.
+  * Agenda con color, hora de fin y ubicación de cada evento.
+  * Noticias con bajada, repartidas entre fuentes.
+  * Resumen de correos nuevos del día y correos sin leer resaltados.
+  * Avisos y reintento automático cuando no hay red.
+  * Traducción al inglés, compilada al construir el paquete.
+  * Empaquetado: incluye api/ y auth/, y permite agregar la credencial OAuth
+    al construir (RISING_TODAY_OAUTH).
+
+ -- Francisco Galaso <franciscogalaso@rising-arrow.com>  Wed, 23 Dec 2026 08:40:00 -0300
+
 rising-today (0.1.0) trixie; urgency=medium
 
   * Version inicial: esqueleto del paquete, arquitectura de modulos
@@ -6,4 +24,3 @@ rising-today (0.1.0) trixie; urgency=medium
     calendario/tareas/correo pendientes de capa OAuth2+PKCE, i18n es/en.
 
  -- Francisco Galaso <franciscogalaso@rising-arrow.com>  Sat, 18 Jul 2026 00:00:00 -0300
-
