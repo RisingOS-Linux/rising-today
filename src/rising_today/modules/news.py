@@ -4,6 +4,7 @@ import re
 import sqlite3
 import urllib.request
 import urllib.error
+from email.utils import parsedate_to_datetime
 import xml.etree.ElementTree as ET
 
 from rising_today.module_base import BaseModule, TemporaryFailureMixin
@@ -17,6 +18,7 @@ DEFAULT_FEEDS = [
 ]
 
 MAX_ITEMS_PER_FEED = 15
+MAX_ITEMS = 8  # total en la tarjeta
 
 
 def clean_title(raw):
@@ -25,6 +27,30 @@ def clean_title(raw):
     text = re.sub(r"</?(br|p)\b[^<>]*>", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"</?[a-zA-Z][^<>]*>", "", text)
     return " ".join(text.split())
+
+
+def parse_date(raw):
+    """pubDate de RSS a timestamp; 0 si falta o no se entiende."""
+    try:
+        return parsedate_to_datetime(raw).timestamp()
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return 0
+
+
+def mix_feeds(items, limit=MAX_ITEMS):
+    """
+    Reparte el cupo por turnos entre fuentes, empezando por la que tiene la
+    nota mas reciente. Con una sola fuente no se muestra su nombre.
+    """
+    feeds = {}
+    for item in items:
+        feeds.setdefault(item["feed"], []).append(item)
+    queues = [sorted(q, key=lambda i: i["date"], reverse=True) for q in feeds.values()]
+    queues.sort(key=lambda q: q[0]["date"], reverse=True)
+    mixed = [q[turn] for turn in range(limit) for q in queues if turn < len(q)][:limit]
+    if len(queues) < 2:
+        mixed = [dict(item, source="") for item in mixed]
+    return mixed
 
 
 class FeedValidationError(Exception):
@@ -120,16 +146,20 @@ class NewsModule(TemporaryFailureMixin, BaseModule):
             if not (self._cache or {}).get("items"):
                 self._cache = None
             return self.temporary_failure(errors[0])
-        return {"items": items, "message": None}
+        return {"items": mix_feeds(items), "message": None}
 
     def _fetch_feed(self, feed_url):
         with urllib.request.urlopen(feed_url, timeout=self.timeout) as resp:
             root = ET.fromstring(resp.read())
 
+        source = clean_title(root.findtext("./channel/title", default=""))
         entries = []
         for item in root.findall("./channel/item")[:MAX_ITEMS_PER_FEED]:
             title = clean_title(item.findtext("title", default=""))
             link = item.findtext("link", default="").strip()
             if title:
-                entries.append({"title": title, "link": link})
+                entries.append({
+                    "title": title, "link": link, "feed": feed_url, "source": source,
+                    "date": parse_date(item.findtext("pubDate", default="")),
+                })
         return entries

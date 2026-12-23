@@ -608,7 +608,13 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         for entry in entries:
             button = Gtk.Button()
             button.add_css_class("rt-list-row")
-            label = Gtk.Label(label=entry["title"], wrap=True, xalign=0)
+            label = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            if entry.get("source"):
+                source = Gtk.Label(label=entry["source"], xalign=0)
+                source.set_ellipsize(Pango.EllipsizeMode.END)
+                source.add_css_class("rt-secondary-text")
+                label.append(source)
+            label.append(Gtk.Label(label=entry["title"], wrap=True, xalign=0))
             button.set_child(label)
             if entry.get("link"):
                 button.connect("clicked", self._make_news_click_handler(entry["link"]))
