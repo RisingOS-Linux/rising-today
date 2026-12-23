@@ -46,6 +46,9 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         # transparente (ver window.rt-main en style.css). Los dialogos
         # siguen siendo ventanas normales y opacas.
         self.set_decorated(False)
+        # Sin bordes no se puede mover ni redimensionar: ocupa el area util
+        # (en Sway ademas manda la regla de assets/sway).
+        self.maximize()
         self.add_css_class("rt-main")
 
         self.manager = ModuleManager()
