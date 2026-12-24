@@ -4,7 +4,8 @@ Name=Rising Today
 Name[en]=Rising Today
 Comment=Panel de inicio de RisingOS (arranca oculto en la bandeja)
 Comment[en]=RisingOS home dashboard (starts hidden in the tray)
-Exec=rising-today --hidden
+# En la sesión live (boot=live) no se autoinicia; sí en el sistema instalado
+Exec=sh -c "grep -qw boot=live /proc/cmdline || exec rising-today --hidden"
 Icon=rising-today
 Terminal=false
 X-GNOME-Autostart-enabled=true
