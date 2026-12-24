@@ -51,15 +51,23 @@ def save_tokens(provider, tokens_dict):
     )
 
 
+def _find_items(provider):
+    """
+    Busca en los llaveros existentes, sin crear ninguno: consultar si hay
+    sesion no debe pedir una clave a quien nunca conecto su cuenta.
+    """
+    conn = secretstorage.dbus_init()
+    attributes = {"application": APPLICATION, "provider": provider}
+    return list(secretstorage.search_items(conn, attributes))
+
+
 def load_tokens(provider):
     """Devuelve el dict de tokens guardado, o None si no hay nada."""
-    collection = _get_collection()
-    attributes = {"application": APPLICATION, "provider": provider}
-    items = list(collection.search_items(attributes))
+    items = _find_items(provider)
     if not items:
         return None
 
-    item = items[0]
+    item = max(items, key=lambda i: i.get_modified())
     if item.is_locked():
         item.unlock()
     raw = item.get_secret()
@@ -71,7 +79,7 @@ def load_tokens(provider):
 
 def delete_tokens(provider):
     """Borra los tokens guardados de un proveedor (ej. al 'desconectar')."""
-    collection = _get_collection()
-    attributes = {"application": APPLICATION, "provider": provider}
-    for item in collection.search_items(attributes):
+    for item in _find_items(provider):
+        if item.is_locked():
+            item.unlock()
         item.delete()
