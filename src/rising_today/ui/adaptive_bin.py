@@ -29,6 +29,10 @@ class AdaptiveBin(Gtk.Widget):
         self._compact = None  # desconocido hasta la primera asignacion
         self._notify_pending = False
 
+    def do_get_request_mode(self):
+        # Sin esto GTK mide el alto ignorando el ancho y el scroll queda corto
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
     def set_child(self, child):
         if self._child is not None:
             self._child.unparent()

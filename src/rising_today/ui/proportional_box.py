@@ -53,6 +53,10 @@ class ProportionalBox(Gtk.Widget):
         self._compact = False
         self._children = []
 
+    def do_get_request_mode(self):
+        # Sin esto GTK mide el alto ignorando el ancho y el scroll queda corto
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
     def append(self, child):
         child.set_parent(self)
         self._children.append(child)
