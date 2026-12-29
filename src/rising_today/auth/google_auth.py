@@ -25,8 +25,9 @@ TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
 # solo lectura de calendario/tareas, y solo metadata de Gmail (nunca
 # el cuerpo del correo).
 SCOPES = [
-    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/calendar.events.owned.readonly",
     "https://www.googleapis.com/auth/calendar.calendars.readonly",
+    "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
     "https://www.googleapis.com/auth/tasks.readonly",
     "https://www.googleapis.com/auth/gmail.metadata",
 ]
