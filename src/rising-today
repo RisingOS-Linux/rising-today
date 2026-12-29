@@ -102,11 +102,21 @@ class RisingTodayApp(Gtk.Application):
             app_id="rising-today",
             menu=[
                 (_("Mostrar / Ocultar"), self.toggle_window),
+                (_("Desconectar Google"), self.confirm_google_disconnect),
                 None,
                 (_("Salir"), self.shutdown_app),
             ],
         )
+        self.tray.set_item_visible(2, False)  # hasta saber si hay cuenta
         self.tray.start()
+
+    def set_google_connected(self, connected):
+        if self.tray is not None:
+            self.tray.set_item_visible(2, connected)
+
+    def confirm_google_disconnect(self):
+        self.window.show_from_tray()
+        self.window.confirm_google_disconnect()
 
     def can_hide(self):
         """True si hay un icono en la bandeja desde el cual recuperar el panel."""

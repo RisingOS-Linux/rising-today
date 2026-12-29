@@ -199,4 +199,26 @@ class GoogleAuthProvider(BaseAuthProvider):
         return tokens["access_token"]
 
     def disconnect(self):
-        token_store.delete_tokens(PROVIDER_NAME)
+        """
+        Borra la sesion local y revoca el permiso en Google. Devuelve False
+        si no se pudo revocar (la sesion local se borra igual).
+        """
+        import urllib.parse
+        import urllib.request
+
+        # Mismo candado que el refresco: asi no vuelve a guardar el token.
+        with token_store.TOKENS_LOCK:
+            tokens = token_store.load_tokens(PROVIDER_NAME)
+            token_store.delete_tokens(PROVIDER_NAME)
+        if tokens is None:
+            return True
+        token = tokens.get("refresh_token") or tokens.get("access_token")
+        data = urllib.parse.urlencode({"token": token}).encode("ascii")
+        try:
+            with urllib.request.urlopen(
+                "https://oauth2.googleapis.com/revoke", data=data, timeout=10
+            ):
+                return True
+        except OSError as exc:
+            print("[rising-today] google: no se pudo revocar: {0}".format(exc))
+            return False

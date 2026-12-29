@@ -8,6 +8,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gdk, Pango
 
 from rising_today.i18n import _
+from rising_today.auth.google_auth import GoogleAuthProvider
 from rising_today.paths import ASSETS_DIR
 from rising_today.module_manager import ModuleManager
 from rising_today.modules.clock import ClockModule
@@ -450,6 +451,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         return _handler
 
     def _render_calendar(self, data):
+        self.get_application().set_google_connected(bool(data.get("configured")))
         self._clear_box(self.calendar_events_box)
         self.calendar_label.set_visible(True)
 
@@ -857,6 +859,45 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.launchers_module.add_launcher(app["id"], app["name"], app["exec"], app["icon"])
             dialog.close()
         return _handler
+
+    def confirm_google_disconnect(self):
+        dialog = Gtk.AlertDialog(
+            message=_("¿Desconectar tu cuenta de Google?"),
+            detail=_("Se revocará el permiso y se quitarán tu agenda, tareas y correo del panel."),
+        )
+        dialog.set_buttons([_("Cancelar"), _("Desconectar")])
+        dialog.set_cancel_button(0)
+        dialog.set_default_button(0)
+        dialog.choose(self, None, self._on_disconnect_answer)
+
+    def _on_disconnect_answer(self, dialog, result):
+        try:
+            answer = dialog.choose_finish(result)
+        except GLib.Error:
+            return
+        if answer == 1:
+            threading.Thread(target=self._disconnect_google_thread, daemon=True).start()
+
+    def _disconnect_google_thread(self):
+        try:
+            revoked = GoogleAuthProvider().disconnect()
+        except Exception as exc:
+            print("[rising-today] google: no se pudo desconectar: {0}".format(exc))
+            return
+        GLib.idle_add(self._on_google_disconnected, revoked)
+
+    def _on_google_disconnected(self, revoked):
+        for button in (self.google_connect_button, self.mail_connect_button):
+            button.set_label(_("Conectar Google"))
+            button.set_sensitive(True)
+        self.mail_status_label.set_label("")
+        for module in (self.calendar_module, self.tasks_module, self.mail_module):
+            module.refresh_now()
+        if not revoked:
+            Gtk.AlertDialog(
+                message=_("La sesión se borró de este equipo, pero no se pudo revocar el permiso en Google. Podés quitarlo desde tu cuenta de Google."),
+            ).show(self)
+        return GLib.SOURCE_REMOVE
 
     def _on_connect_google_clicked(self, button):
         # Un solo flujo OAuth a la vez: con dos, el que vence puede

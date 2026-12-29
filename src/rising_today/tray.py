@@ -129,6 +129,7 @@ class StatusNotifierTray:
         self._menu_items = list(menu or [])
         self._menu_reg_id = 0
         self._menu_revision = 1
+        self._hidden_ids = set()
         self._title = title
         self._icon_theme_path = icon_theme_path
         self._on_activate = on_activate
@@ -190,6 +191,22 @@ class StatusNotifierTray:
         self._name_acquired = False
         self._watcher_present = False
         self.available = False
+
+    def set_item_visible(self, item_id, visible):
+        """Muestra u oculta una entrada del menu y avisa a la bandeja."""
+        if visible == (item_id not in self._hidden_ids):
+            return
+        self._hidden_ids.symmetric_difference_update({item_id})
+        if self._connection is None or not self._menu_reg_id:
+            return
+        self._menu_revision += 1
+        for signal, value in (
+            ("ItemsPropertiesUpdated", GLib.Variant(
+                "(a(ia{sv})a(ias))", ([(item_id, self._menu_props(item_id))], []))),
+            ("LayoutUpdated", GLib.Variant("(ui)", (self._menu_revision, 0))),
+        ):
+            self._connection.emit_signal(
+                None, MENU_PATH, "com.canonical.dbusmenu", signal, value)
 
     # --- registro en el watcher -----------------------------------------
 
@@ -277,7 +294,7 @@ class StatusNotifierTray:
         return {
             "label": GLib.Variant("s", entry[0]),
             "enabled": GLib.Variant("b", True),
-            "visible": GLib.Variant("b", True),
+            "visible": GLib.Variant("b", item_id not in self._hidden_ids),
         }
 
     def _menu_layout(self):
