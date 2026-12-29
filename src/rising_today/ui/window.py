@@ -859,8 +859,12 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         return _handler
 
     def _on_connect_google_clicked(self, button):
-        button.set_sensitive(False)
+        # Un solo flujo OAuth a la vez: con dos, el que vence puede
+        # mostrar un Timeout cuando el otro ya conectó.
+        for b in (self.google_connect_button, self.mail_connect_button):
+            b.set_sensitive(False)
         button.set_label(_("Abriendo navegador..."))
+        self.mail_status_label.set_label("")
         threading.Thread(target=self._connect_google_thread, args=(button,), daemon=True).start()
 
     def _connect_google_thread(self, button):
@@ -874,12 +878,14 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         GLib.idle_add(self._on_connect_google_success, button)
 
     def _on_connect_google_success(self, button):
-        button.set_label(_("Conectado \u2713"))
-        button.set_sensitive(True)
+        for b in (self.google_connect_button, self.mail_connect_button):
+            b.set_label(_("Conectado \u2713"))
+            b.set_sensitive(True)
 
     def _on_connect_google_error(self, message, button):
-        button.set_sensitive(True)
-        button.set_label(_("Conectar Google"))
+        for b in (self.google_connect_button, self.mail_connect_button):
+            b.set_sensitive(True)
+            b.set_label(_("Conectar Google"))
         if button is self.mail_connect_button:
             self.mail_status_label.set_label(_("No se pudo conectar: {0}").format(message))
         else:
