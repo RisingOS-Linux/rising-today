@@ -22,6 +22,7 @@ from rising_today.modules.notes import NotesModule
 from rising_today.modules.mail import MailModule
 from rising_today.api.google_mail import thread_url
 from rising_today.mail_client import launch_mail_client
+from rising_today.ui.imap_dialog import show_imap_dialog
 from rising_today.desktop_apps import list_installed_apps, launch_app
 from rising_today.ui.adaptive_bin import AdaptiveBin
 from rising_today.ui.proportional_box import ProportionalBox
@@ -308,6 +309,9 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.card_mail.append(self.mail_box)
         self.card_mail.append(self.mail_connect_button)
         self.card_mail.append(self.mail_open_client_button)
+        self.mail_imap_button = Gtk.Button(label=_("Cuenta IMAP"))
+        self.mail_imap_button.connect("clicked", self._on_imap_account_clicked)
+        self.card_mail.append(self.mail_imap_button)
         self.card_mail.append(self.mail_status_label)
 
         # Tarjeta "Notas personales"
@@ -647,6 +651,9 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         def _handler(button):
             webbrowser.open(link)
         return _handler
+
+    def _on_imap_account_clicked(self, button):
+        show_imap_dialog(self, lambda: self.mail_module.refresh_now())
 
     def _on_manage_feeds_clicked(self, button):
         dialog = Gtk.Window(transient_for=self, modal=True)
