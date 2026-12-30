@@ -1,3 +1,14 @@
+rising-today (0.2.1) trixie; urgency=medium
+
+  * Menú de bandeja: desconectar la cuenta de Google.
+  * Google Calendar: scopes más acotados.
+  * Correo: se corrige el mensaje de error viejo al reintentar la conexión.
+  * Llavero: no se crea ni se pide clave antes de conectar Google.
+  * Autoarranque desactivado en la sesión live.
+  * Ventana maximizada y con scroll en pantallas bajas.
+
+ -- Francisco Galaso <franciscogalaso@rising-arrow.com>  Wed, 30 Dec 2026 13:44:43 -0300
+
 rising-today (0.2.0) trixie; urgency=medium
 
   * Panel residente en la bandeja: mostrar y ocultar, menú, autoarranque y
