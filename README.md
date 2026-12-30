@@ -25,9 +25,11 @@ Si no hay red, cada módulo avisa, conserva los últimos datos y reintenta solo.
 
 - **Solo lectura.** Rising Today nunca crea ni edita eventos, tareas ni correos.
 - **Correo sin contenido.** Usa el permiso `gmail.metadata`: ve asunto, remitente, fecha y etiquetas, nunca el cuerpo del mensaje. Al hacer clic en un correo, se abre el hilo en Gmail web.
-- **Tokens protegidos.** La sesión con Google se guarda con libsecret (el llavero de tu sistema), no en archivos de texto.
-- **Datos locales.** Las notas, los feeds y los lanzadores se guardan en `~/.local/share/rising-today/`.
+- **Tokens protegidos.** La sesión con Google se guarda en el llavero de tu sistema (Secret Service), no en archivos de texto.
+- **Datos locales.** Las notas, los feeds y los lanzadores se guardan en `~/.local/share/rising-today/`. Desinstalar la aplicación no borra esa carpeta.
 - **Ubicación.** En el primer arranque se estima por tu dirección IP (ipapi.co). Podés cambiarla desde la tarjeta del clima.
+
+La política completa está en [rising-arrow.com](https://rising-arrow.com/risingos/rising-today/privacidad/).
 
 ## Uso
 
@@ -36,6 +38,10 @@ rising-today            # muestra el panel, o lo alterna si ya está abierto
 rising-today --hidden   # arranca solo en la bandeja
 rising-today --quit     # cierra la aplicación
 ```
+
+En el sistema instalado arranca solo, oculto en la bandeja; en la sesión live no se inicia. En RisingOS, **Super+T** muestra u oculta el panel.
+
+Desde el menú del ícono de la bandeja podés mostrar u ocultar el panel y, con una cuenta conectada, desconectarla.
 
 ## Conectar tu cuenta de Google
 
@@ -57,9 +63,13 @@ Tu archivo tiene prioridad sobre el del paquete (`/usr/share/rising-today/oauth_
 
 > **Importante:** nunca subas `oauth_config.json` a un repositorio. El `.gitignore` de este proyecto ya lo excluye.
 
+### Desconectar
+
+Elegí **Desconectar Google** en el menú de la bandeja. Después de que confirmes, la aplicación revoca el permiso, borra la sesión guardada y limpia las tarjetas.
+
 ## Instalación
 
-Dependencias: Python 3, GTK4 con PyGObject, libsecret (con un servicio de llavero activo) y `python3-secretstorage`.
+Dependencias: Python 3, GTK4 con PyGObject, `python3-secretstorage` y un servicio de llavero activo (por ejemplo, GNOME Keyring).
 
 Para construir el paquete `.deb` se necesitan además `debhelper` y `gettext`:
 
@@ -80,6 +90,8 @@ Para probarlo desde el código fuente, sin instalar:
 make mo                  # compila las traducciones
 python3 src/rising-today
 ```
+
+Si ya hay una copia abierta, ese comando solo la muestra u oculta: cerrala antes con `rising-today --quit`.
 
 ## Traducciones
 
