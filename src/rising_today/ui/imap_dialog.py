@@ -37,11 +37,13 @@ def show_imap_dialog(parent, on_changed):
     user_entry = add_field(_("Usuario"), Gtk.Entry())
     password_entry = add_field(_("Contraseña"), Gtk.PasswordEntry())
     password_entry.set_show_peek_icon(True)
+    webmail_entry = add_field(_("Webmail (opcional)"), Gtk.Entry())
 
     port_entry.set_text(str(account["port"]) if account else "993")
     if account:
         host_entry.set_text(account["host"])
         user_entry.set_text(account["user"])
+        webmail_entry.set_text(account.get("webmail", ""))
 
     save_button = Gtk.Button(label=_("Probar y guardar"))
     remove_button = Gtk.Button(label=_("Quitar cuenta"))
@@ -88,6 +90,7 @@ def show_imap_dialog(parent, on_changed):
         user = user_entry.get_text().strip()
         port = port_entry.get_text().strip()
         password = password_entry.get_text()
+        webmail = webmail_entry.get_text()
         if not (host and user and password):
             status_label.set_label(_("Completá todos los campos."))
             return
@@ -97,7 +100,7 @@ def show_imap_dialog(parent, on_changed):
 
         def task():
             fetch_mailbox(host, int(port), user, password)
-            mail_accounts.save_account(host, port, user, password)
+            mail_accounts.save_account(host, port, user, password, webmail)
 
         status_label.set_label(_("Probando conexión..."))
         run(task, _("Cuenta guardada."))

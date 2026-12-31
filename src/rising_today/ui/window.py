@@ -548,30 +548,32 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
 
     def _render_mail(self, data):
         self._clear_box(self.mail_box)
+        self.mail_connect_button.set_visible(not data.get("google"))
 
         if not data.get("configured"):
-            self.mail_connect_button.set_visible(True)
             self.mail_box.append(Gtk.Label(label=data.get("message", ""), wrap=True, xalign=0))
             return
 
-        self.mail_connect_button.set_visible(False)
-        if data.get("stale"):
+        for section in data["sections"]:
+            self._render_mail_section(section)
+
+    def _render_mail_section(self, section):
+        title = Gtk.Label(label=section["title"], wrap=True, xalign=0)
+        title.add_css_class("heading")
+        self.mail_box.append(title)
+        if section.get("stale"):
             # Fallo temporal: se siguen mostrando los ultimos correos conocidos.
             note = Gtk.Label(label=_("No se pudo actualizar, reintentando..."), xalign=0)
             note.add_css_class("rt-secondary-text")
             self.mail_box.append(note)
-        if data.get("summary"):
-            summary = Gtk.Label(label=data["summary"], wrap=True, xalign=0)
+        if section.get("summary"):
+            summary = Gtk.Label(label=section["summary"], wrap=True, xalign=0)
             summary.add_css_class("rt-mail-summary")
             self.mail_box.append(summary)
-        messages = data.get("messages", [])
-        if not messages:
-            self.mail_box.append(
-                Gtk.Label(label=data.get("message") or _("Sin correos nuevos."), wrap=True, xalign=0)
-            )
-            return
+        if section.get("message"):
+            self.mail_box.append(Gtk.Label(label=section["message"], wrap=True, xalign=0))
 
-        for msg in messages:
+        for msg in section["messages"]:
             button = Gtk.Button()
             button.add_css_class("rt-list-row")
             label_text = "{0}\n{1} \u2014 {2}".format(msg["subject"], msg["sender"], msg["time"])
@@ -579,15 +581,23 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             if msg.get("unread"):
                 label.add_css_class("rt-unread")
             button.set_child(label)
-            button.connect("clicked", self._make_mail_click_handler(msg["thread_id"]))
+            button.connect("clicked", self._make_mail_click_handler(msg))
             self.mail_box.append(button)
 
-    def _make_mail_click_handler(self, thread_id):
-        # Al hacer click se abre el hilo en Gmail web (cliente externo);
-        # Rising Today nunca muestra el cuerpo del correo (fuera de
-        # alcance del v1, y coherente con el scope gmail.metadata).
+    def _make_mail_click_handler(self, msg):
+        # Primero el cliente de correo del sistema; si no hay, el webmail.
+        # Rising Today nunca muestra el cuerpo del correo.
+        url = thread_url(msg["thread_id"]) if "thread_id" in msg else msg.get("webmail")
+
         def _handler(button):
-            webbrowser.open(thread_url(thread_id))
+            if launch_mail_client():
+                self.mail_status_label.set_label("")
+            elif url:
+                webbrowser.open(url)
+            else:
+                self.mail_status_label.set_label(
+                    _("No hay un cliente de correo ni un webmail configurado.")
+                )
         return _handler
 
     def _on_open_mail_client_clicked(self, button):

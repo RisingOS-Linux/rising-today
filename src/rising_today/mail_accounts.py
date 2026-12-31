@@ -56,8 +56,13 @@ def get_password(account):
     return stored.get("password") if stored else None
 
 
-def save_account(host, port, user, password):
+def save_account(host, port, user, password, webmail=""):
     account = {"host": host.strip(), "port": int(port), "user": user.strip()}
+    webmail = webmail.strip()
+    if webmail:
+        if not webmail.lower().startswith(("http://", "https://")):
+            webmail = "https://" + webmail
+        account["webmail"] = webmail
     previous = _read()
     # Primero el llavero: si falla, no queda una cuenta sin contraseña
     token_store.save_tokens(_provider(account), {"password": password})
