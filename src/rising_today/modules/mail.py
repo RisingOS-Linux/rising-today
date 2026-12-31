@@ -12,6 +12,7 @@ from rising_today.api.imap_mail import (
 )
 
 RETRY_SECONDS = 60
+MAX_PER_ACCOUNT = 10
 
 
 def new_mail_summary(count, limit=NEW_LIMIT):
@@ -82,7 +83,7 @@ class MailModule(BaseModule):
                 self._last.pop("gmail", None)
                 return None, False
             access_token = self._auth.get_token()
-            messages = fetch_recent_messages(access_token)
+            messages = fetch_recent_messages(access_token, max_results=MAX_PER_ACCOUNT)
         except GoogleAuthNotConfigured:
             self._last.pop("gmail", None)
             return None, False
@@ -119,7 +120,8 @@ class MailModule(BaseModule):
                 missing = _("Falta la contraseña: volvé a cargar la cuenta.")
                 return _section(title, message=missing)
             result = fetch_mailbox(
-                account["host"], account["port"], account["user"], password
+                account["host"], account["port"], account["user"], password,
+                max_results=MAX_PER_ACCOUNT
             )
         except ImapAuthError:
             self._last.pop(key, None)

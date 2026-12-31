@@ -81,6 +81,7 @@ def fetch_recent_messages(access_token, max_results=MAX_RESULTS, timeout=10):
             "time": time_str,
             "unread": "UNREAD" in detail.get("labelIds", []),
             "thread_id": detail.get("threadId", msg_id),
+            "received": internal_date_ms / 1000,
         })
 
     return messages

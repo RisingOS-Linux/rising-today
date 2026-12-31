@@ -306,10 +306,12 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
         self.mail_open_client_button.connect("clicked", self._on_open_mail_client_clicked)
         self.mail_status_label = Gtk.Label(label="")
         self.mail_status_label.set_wrap(True)
+        self.mail_header_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.card_mail.append(self.mail_header_box)
         mail_scrolled = Gtk.ScrolledWindow()
         mail_scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         mail_scrolled.set_min_content_height(260)
-        mail_scrolled.set_max_content_height(460)
+        mail_scrolled.set_max_content_height(520)
         mail_scrolled.set_propagate_natural_height(True)
         mail_scrolled.set_child(self.mail_box)
         self.card_mail.append(mail_scrolled)
@@ -553,6 +555,7 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.tasks_box.append(Gtk.Label(label=text, wrap=True, xalign=0))
 
     def _render_mail(self, data):
+        self._clear_box(self.mail_header_box)
         self._clear_box(self.mail_box)
         self.mail_connect_button.set_visible(not data.get("google"))
 
@@ -560,35 +563,47 @@ class RisingTodayWindow(Gtk.ApplicationWindow):
             self.mail_box.append(Gtk.Label(label=data.get("message", ""), wrap=True, xalign=0))
             return
 
+        messages = []
         for section in data["sections"]:
-            self._render_mail_section(section)
+            self._render_mail_status(section)
+            messages.extend((section["title"], msg) for msg in section["messages"])
 
-    def _render_mail_section(self, section):
-        title = Gtk.Label(label=section["title"], wrap=True, xalign=0)
-        title.add_css_class("heading")
-        self.mail_box.append(title)
+        messages.sort(key=lambda item: item[1].get("received", 0), reverse=True)
+        for source, msg in messages:
+            self._render_mail_row(source, msg)
+
+    def _render_mail_status(self, section):
+        """Una linea fija por cuenta: conteo o aviso, y si esta desactualizada."""
+        status = section.get("summary") or section.get("message")
+        if status:
+            label = Gtk.Label(label="{0}: {1}".format(section["title"], status),
+                              wrap=True, xalign=0)
+            label.add_css_class("rt-mail-summary")
+            self.mail_header_box.append(label)
         if section.get("stale"):
-            # Fallo temporal: se siguen mostrando los ultimos correos conocidos.
-            note = Gtk.Label(label=_("No se pudo actualizar, reintentando..."), xalign=0)
+            text = "{0}: {1}".format(section["title"], _("No se pudo actualizar, reintentando..."))
+            note = Gtk.Label(label=text, wrap=True, xalign=0)
             note.add_css_class("rt-secondary-text")
-            self.mail_box.append(note)
-        if section.get("summary"):
-            summary = Gtk.Label(label=section["summary"], wrap=True, xalign=0)
-            summary.add_css_class("rt-mail-summary")
-            self.mail_box.append(summary)
-        if section.get("message"):
-            self.mail_box.append(Gtk.Label(label=section["message"], wrap=True, xalign=0))
+            self.mail_header_box.append(note)
 
-        for msg in section["messages"]:
-            button = Gtk.Button()
-            button.add_css_class("rt-list-row")
-            label_text = "{0}\n{1} \u2014 {2}".format(msg["subject"], msg["sender"], msg["time"])
-            label = Gtk.Label(label=label_text, wrap=True, xalign=0)
-            if msg.get("unread"):
-                label.add_css_class("rt-unread")
-            button.set_child(label)
-            button.connect("clicked", self._make_mail_click_handler(msg))
-            self.mail_box.append(button)
+    def _render_mail_row(self, source, msg):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        origin = Gtk.Label(label=source, xalign=0)
+        origin.add_css_class("caption")
+        origin.add_css_class("rt-secondary-text")
+        box.append(origin)
+
+        label_text = "{0}\n{1} \u2014 {2}".format(msg["subject"], msg["sender"], msg["time"])
+        label = Gtk.Label(label=label_text, wrap=True, xalign=0)
+        if msg.get("unread"):
+            label.add_css_class("rt-unread")
+        box.append(label)
+
+        button = Gtk.Button()
+        button.add_css_class("rt-list-row")
+        button.set_child(box)
+        button.connect("clicked", self._make_mail_click_handler(msg))
+        self.mail_box.append(button)
 
     def _make_mail_click_handler(self, msg):
         # Primero el cliente de correo del sistema; si no hay, el webmail.
