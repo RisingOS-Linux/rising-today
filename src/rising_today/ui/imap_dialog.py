@@ -1,4 +1,4 @@
-"""Formulario para cargar o quitar la cuenta de correo IMAP."""
+"""Lista y formulario de las cuentas de correo IMAP."""
 
 import threading
 
@@ -13,9 +13,7 @@ from rising_today.i18n import _
 
 
 def show_imap_dialog(parent, on_changed):
-    """on_changed() se llama despues de guardar o quitar la cuenta."""
-    account = mail_accounts.get_account()
-
+    """on_changed() se llama despues de guardar o quitar una cuenta."""
     dialog = Gtk.Window(transient_for=parent, modal=True)
     dialog.set_title(_("Cuenta IMAP"))
     dialog.set_default_size(420, -1)
@@ -26,6 +24,15 @@ def show_imap_dialog(parent, on_changed):
     root.set_margin_start(12)
     root.set_margin_end(12)
     dialog.set_child(root)
+
+    root.append(Gtk.Label(label=_("Cuentas actuales:"), xalign=0))
+    accounts_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+    scrolled = Gtk.ScrolledWindow()
+    scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    scrolled.set_max_content_height(140)
+    scrolled.set_propagate_natural_height(True)
+    scrolled.set_child(accounts_box)
+    root.append(scrolled)
 
     def add_field(title, widget):
         root.append(Gtk.Label(label=title, xalign=0))
@@ -38,36 +45,53 @@ def show_imap_dialog(parent, on_changed):
     password_entry = add_field(_("Contraseña"), Gtk.PasswordEntry())
     password_entry.set_show_peek_icon(True)
     webmail_entry = add_field(_("Webmail (opcional)"), Gtk.Entry())
-
-    port_entry.set_text(str(account["port"]) if account else "993")
-    if account:
-        host_entry.set_text(account["host"])
-        user_entry.set_text(account["user"])
-        webmail_entry.set_text(account.get("webmail", ""))
+    port_entry.set_text("993")
 
     save_button = Gtk.Button(label=_("Probar y guardar"))
-    remove_button = Gtk.Button(label=_("Quitar cuenta"))
-    remove_button.set_visible(account is not None)
     root.append(save_button)
-    root.append(remove_button)
 
     status_label = Gtk.Label(label="", wrap=True, xalign=0)
     root.append(status_label)
 
     def set_busy(busy):
         save_button.set_sensitive(not busy)
-        remove_button.set_sensitive(not busy)
+        accounts_box.set_sensitive(not busy)
 
-    def finish(message, ok):
+    def refresh_list():
+        child = accounts_box.get_first_child()
+        while child is not None:
+            accounts_box.remove(child)
+            child = accounts_box.get_first_child()
+
+        accounts = mail_accounts.get_accounts()
+        if not accounts:
+            accounts_box.append(Gtk.Label(label=_("Todavía no hay cuentas."), xalign=0))
+        for account in accounts:
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            text = "{0} \u2014 {1}".format(account["user"], account["host"])
+            label = Gtk.Label(label=text, xalign=0, wrap=True)
+            label.set_hexpand(True)
+            remove_button = Gtk.Button(label="\u2715")
+            remove_button.add_css_class("flat")
+            remove_button.set_tooltip_text(_("Quitar cuenta"))
+            remove_button.connect("clicked", on_remove, account)
+            row.append(label)
+            row.append(remove_button)
+            accounts_box.append(row)
+
+    def finish(message, ok, saved):
         set_busy(False)
         status_label.set_label(message)
         if ok:
-            password_entry.set_text("")
-            remove_button.set_visible(mail_accounts.get_account() is not None)
+            if saved:  # queda listo para cargar otra cuenta
+                for entry in (host_entry, user_entry, password_entry, webmail_entry):
+                    entry.set_text("")
+                port_entry.set_text("993")
+            refresh_list()
             on_changed()
         return False
 
-    def run(task, success_message):
+    def run(task, success_message, saved):
         def worker():
             try:
                 task()
@@ -78,9 +102,9 @@ def show_imap_dialog(parent, on_changed):
             except Exception as exc:  # llavero o disco
                 message = _("No se pudo guardar: {0}").format(exc)
             else:
-                GLib.idle_add(finish, success_message, True)
+                GLib.idle_add(finish, success_message, True, saved)
                 return
-            GLib.idle_add(finish, message, False)
+            GLib.idle_add(finish, message, False, saved)
 
         set_busy(True)
         threading.Thread(target=worker, daemon=True).start()
@@ -103,16 +127,13 @@ def show_imap_dialog(parent, on_changed):
             mail_accounts.save_account(host, port, user, password, webmail)
 
         status_label.set_label(_("Probando conexión..."))
-        run(task, _("Cuenta guardada."))
+        run(task, _("Cuenta guardada."), True)
 
-    def on_remove(_widget):
-        def task():
-            mail_accounts.remove_account()
-
+    def on_remove(_widget, account):
         status_label.set_label("")
-        run(task, _("Cuenta quitada."))
+        run(lambda: mail_accounts.remove_account(account), _("Cuenta quitada."), False)
 
     save_button.connect("clicked", on_save)
     password_entry.connect("activate", on_save)
-    remove_button.connect("clicked", on_remove)
+    refresh_list()
     dialog.present()

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rising-today\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 22:01-0300\n"
+"POT-Creation-Date: 2026-12-30 22:10-0300\n"
 "PO-Revision-Date: 2026-12-23 08:30-0300\n"
 "Last-Translator: Francisco Galaso <franciscogalaso@rising-arrow.com>\n"
 "Language-Team: none\n"
@@ -99,7 +99,7 @@ msgstr "Could not load your schedule, retrying..."
 msgid "Sin proveedor de calendario configurado."
 msgstr "No calendar provider set up."
 
-#: src/rising_today/modules/calendar.py:36 src/rising_today/modules/mail.py:92
+#: src/rising_today/modules/calendar.py:36 src/rising_today/modules/mail.py:95
 #: src/rising_today/modules/tasks.py:38
 msgid "La sesión de Google venció, reconectá."
 msgstr "Your Google session expired, please reconnect."
@@ -112,45 +112,45 @@ msgstr "No events today."
 msgid "%A, %d de %B"
 msgstr "%A, %B %d"
 
-#: src/rising_today/modules/mail.py:20
+#: src/rising_today/modules/mail.py:21
 msgid "No tenés correos nuevos hoy."
 msgstr "You have no new emails today."
 
-#: src/rising_today/modules/mail.py:22
+#: src/rising_today/modules/mail.py:23
 msgid "Tenés 1 correo nuevo hoy"
 msgstr "You have 1 new email today"
 
-#: src/rising_today/modules/mail.py:24
+#: src/rising_today/modules/mail.py:25
 #, python-brace-format
 msgid "Tenés más de {0} correos nuevos hoy"
 msgstr "You have more than {0} new emails today"
 
-#: src/rising_today/modules/mail.py:25
+#: src/rising_today/modules/mail.py:26
 #, python-brace-format
 msgid "Tenés {0} correos nuevos hoy"
 msgstr "You have {0} new emails today"
 
-#: src/rising_today/modules/mail.py:31
+#: src/rising_today/modules/mail.py:32
 msgid "Sin correos nuevos."
 msgstr "No new emails."
 
-#: src/rising_today/modules/mail.py:67
+#: src/rising_today/modules/mail.py:70
 msgid "Sin cuenta de correo configurada."
 msgstr "No email account set up."
 
-#: src/rising_today/modules/mail.py:76
+#: src/rising_today/modules/mail.py:79
 msgid "No se pudo cargar el correo, reintentando..."
 msgstr "Could not load your mail, retrying..."
 
-#: src/rising_today/modules/mail.py:120
-msgid "Falta la contraseña: volvé a cargar la cuenta."
-msgstr "Password missing: add the account again."
-
-#: src/rising_today/modules/mail.py:128 src/rising_today/ui/imap_dialog.py:75
+#: src/rising_today/modules/mail.py:123 src/rising_today/ui/imap_dialog.py:99
 msgid "El servidor rechazó el usuario o la contraseña."
 msgstr "The server rejected the username or password."
 
-#: src/rising_today/modules/news.py:122 src/rising_today/ui/imap_dialog.py:77
+#: src/rising_today/modules/mail.py:127
+msgid "Falta la contraseña: volvé a cargar la cuenta."
+msgstr "Password missing: add the account again."
+
+#: src/rising_today/modules/news.py:122 src/rising_today/ui/imap_dialog.py:101
 #: src/rising_today/ui/window.py:969 src/rising_today/ui/window.py:971
 #, python-brace-format
 msgid "No se pudo conectar: {0}"
@@ -311,60 +311,69 @@ msgstr "Quiet night, rest well."
 msgid "Buen día para tus planes de hoy."
 msgstr "A good day for your plans."
 
-#: src/rising_today/ui/imap_dialog.py:20 src/rising_today/ui/window.py:320
+#: src/rising_today/ui/imap_dialog.py:18 src/rising_today/ui/window.py:320
 msgid "Cuenta IMAP"
 msgstr "IMAP account"
 
-#: src/rising_today/ui/imap_dialog.py:35
+#: src/rising_today/ui/imap_dialog.py:28
+#, fuzzy
+msgid "Cuentas actuales:"
+msgstr "Current feeds:"
+
+#: src/rising_today/ui/imap_dialog.py:42
 msgid "Servidor IMAP"
 msgstr "IMAP server"
 
-#: src/rising_today/ui/imap_dialog.py:36
+#: src/rising_today/ui/imap_dialog.py:43
 msgid "Puerto (SSL)"
 msgstr "Port (SSL)"
 
-#: src/rising_today/ui/imap_dialog.py:37
+#: src/rising_today/ui/imap_dialog.py:44
 msgid "Usuario"
 msgstr "Username"
 
-#: src/rising_today/ui/imap_dialog.py:38
+#: src/rising_today/ui/imap_dialog.py:45
 msgid "Contraseña"
 msgstr "Password"
 
-#: src/rising_today/ui/imap_dialog.py:40
+#: src/rising_today/ui/imap_dialog.py:47
 msgid "Webmail (opcional)"
 msgstr "Webmail (optional)"
 
-#: src/rising_today/ui/imap_dialog.py:48
+#: src/rising_today/ui/imap_dialog.py:50
 msgid "Probar y guardar"
 msgstr "Test and save"
 
-#: src/rising_today/ui/imap_dialog.py:49
+#: src/rising_today/ui/imap_dialog.py:68
+msgid "Todavía no hay cuentas."
+msgstr ""
+
+#: src/rising_today/ui/imap_dialog.py:76
 msgid "Quitar cuenta"
 msgstr "Remove account"
 
-#: src/rising_today/ui/imap_dialog.py:79
+#: src/rising_today/ui/imap_dialog.py:103
 #, python-brace-format
 msgid "No se pudo guardar: {0}"
 msgstr "Could not save: {0}"
 
-#: src/rising_today/ui/imap_dialog.py:95
+#: src/rising_today/ui/imap_dialog.py:119
 msgid "Completá todos los campos."
 msgstr "Fill in all the fields."
 
-#: src/rising_today/ui/imap_dialog.py:98
+#: src/rising_today/ui/imap_dialog.py:122
 msgid "El puerto no es válido."
 msgstr "The port is not valid."
 
-#: src/rising_today/ui/imap_dialog.py:105
+#: src/rising_today/ui/imap_dialog.py:129
 msgid "Probando conexión..."
 msgstr "Testing connection..."
 
-#: src/rising_today/ui/imap_dialog.py:106
+#: src/rising_today/ui/imap_dialog.py:130
 msgid "Cuenta guardada."
 msgstr "Account saved."
 
-#: src/rising_today/ui/imap_dialog.py:113
+#: src/rising_today/ui/imap_dialog.py:134
 msgid "Cuenta quitada."
 msgstr "Account removed."
 

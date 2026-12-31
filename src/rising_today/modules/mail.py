@@ -1,3 +1,4 @@
+import time
 import traceback
 
 from rising_today import mail_accounts
@@ -40,11 +41,11 @@ def _section(title, messages=None, summary=None, message=None):
 
 class MailModule(BaseModule):
     """
-    "Últimos correos recibidos": una sección para Gmail y otra para la cuenta
+    "Últimos correos recibidos": una sección para Gmail y una por cada cuenta
     IMAP. Muestra unicamente Asunto/Remitente/Hora, nunca el cuerpo.
 
-    Cada cuenta conserva sus ultimos datos por separado: si una falla, la
-    otra se actualiza igual.
+    Cada cuenta conserva sus ultimos datos por separado: si una falla, las
+    demas se actualizan igual.
     """
 
     name = "mail"
@@ -54,10 +55,12 @@ class MailModule(BaseModule):
         super().__init__(on_update)
         self._auth = GoogleAuthProvider()
         self._last = {}  # clave de cuenta -> ultima seccion valida
+        self._rejected = {}  # clave -> (contraseña rechazada, cuando)
 
     def fetch(self):
         gmail, google_connected = self._gmail_section()
-        sections = [s for s in (gmail, self._imap_section()) if s is not None]
+        sections = [] if gmail is None else [gmail]
+        sections.extend(self._imap_sections())
         data = {
             "configured": bool(sections),
             "google": google_connected,
@@ -105,37 +108,43 @@ class MailModule(BaseModule):
         self._last["gmail"] = _section(title, messages, summary)
         return self._last["gmail"], True
 
-    def _imap_section(self):
-        account = mail_accounts.get_account()
-        if account is None:
-            self._drop_imap()
-            return None
+    def _imap_sections(self):
+        accounts = mail_accounts.get_accounts()
+        keys = [
+            "imap:{0}@{1}".format(a["user"], a["host"]) for a in accounts
+        ]
+        # Se olvidan los datos de las cuentas que ya no estan
+        for key in [k for k in self._last if k.startswith("imap:") and k not in keys]:
+            del self._last[key]
+        return [self._imap_section(a, k) for a, k in zip(accounts, keys)]
 
+    def _imap_section(self, account, key):
         title = account["user"]
-        key = "imap:{0}@{1}".format(account["user"], account["host"])
-        self._drop_imap(keep=key)
+        rejected = _("El servidor rechazó el usuario o la contraseña.")
         try:
             password = mail_accounts.get_password(account)
             if password is None:
                 missing = _("Falta la contraseña: volvé a cargar la cuenta.")
                 return _section(title, message=missing)
+            # Los reintentos rapidos de otra cuenta no deben repetir un login
+            # rechazado: el servidor podria bloquear la IP.
+            last_password, when = self._rejected.get(key, (None, 0))
+            if password == last_password and time.monotonic() - when < self.refresh_interval:
+                return _section(title, message=rejected)
             result = fetch_mailbox(
                 account["host"], account["port"], account["user"], password,
                 max_results=MAX_PER_ACCOUNT
             )
         except ImapAuthError:
             self._last.pop(key, None)
-            rejected = _("El servidor rechazó el usuario o la contraseña.")
+            self._rejected[key] = (password, time.monotonic())
             return _section(title, message=rejected)
         except Exception as exc:  # red, servidor o llavero
             return self._temporary_failure(key, title, exc)
 
+        self._rejected.pop(key, None)
         for msg in result["messages"]:
             msg["webmail"] = account.get("webmail", "")
         summary = new_mail_summary(result["new_today"], IMAP_NEW_LIMIT)
         self._last[key] = _section(title, result["messages"], summary)
         return self._last[key]
-
-    def _drop_imap(self, keep=None):
-        for key in [k for k in self._last if k.startswith("imap:") and k != keep]:
-            del self._last[key]

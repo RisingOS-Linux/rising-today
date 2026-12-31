@@ -1,8 +1,6 @@
 """
 Cuentas de correo IMAP. Servidor, puerto y usuario van a un archivo local;
 la contraseña, solo al llavero del sistema.
-
-El archivo guarda una lista para admitir varias cuentas; por ahora se usa una.
 """
 
 import json
@@ -20,7 +18,12 @@ def _provider(account):
     return "imap:{0}@{1}".format(account["user"], account["host"])
 
 
-def _read():
+def _same(a, b):
+    return _provider(a).lower() == _provider(b).lower()
+
+
+def get_accounts():
+    """Datos de las cuentas sin contraseña. No toca el llavero."""
     try:
         with open(_accounts_path(), encoding="utf-8") as handle:
             data = json.load(handle)
@@ -44,12 +47,6 @@ def _write(accounts):
     os.replace(temp, path)
 
 
-def get_account():
-    """Datos de la cuenta sin contraseña, o None. No toca el llavero."""
-    accounts = _read()
-    return accounts[0] if accounts else None
-
-
 def get_password(account):
     """Contraseña guardada en el llavero, o None."""
     stored = token_store.load_tokens(_provider(account))
@@ -57,22 +54,30 @@ def get_password(account):
 
 
 def save_account(host, port, user, password, webmail=""):
+    """Agrega la cuenta; si ya existe (mismo usuario y servidor), la actualiza."""
     account = {"host": host.strip(), "port": int(port), "user": user.strip()}
     webmail = webmail.strip()
     if webmail:
         if not webmail.lower().startswith(("http://", "https://")):
             webmail = "https://" + webmail
         account["webmail"] = webmail
-    previous = _read()
+
+    accounts = get_accounts()
+    previous = None
+    for index, old in enumerate(accounts):
+        if _same(old, account):
+            previous, accounts[index] = old, account
+            break
+    else:
+        accounts.append(account)
+
     # Primero el llavero: si falla, no queda una cuenta sin contraseña
     token_store.save_tokens(_provider(account), {"password": password})
-    _write([account])
-    for old in previous:
-        if _provider(old) != _provider(account):
-            token_store.delete_tokens(_provider(old))
+    _write(accounts)
+    if previous and _provider(previous) != _provider(account):
+        token_store.delete_tokens(_provider(previous))
 
 
-def remove_account():
-    for account in _read():
-        token_store.delete_tokens(_provider(account))
-    _write([])
+def remove_account(account):
+    token_store.delete_tokens(_provider(account))
+    _write([a for a in get_accounts() if not _same(a, account)])
