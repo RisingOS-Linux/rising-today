@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rising-today\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:34-0300\n"
+"POT-Creation-Date: 2026-12-30 22:01-0300\n"
 "PO-Revision-Date: 2026-12-23 08:30-0300\n"
 "Last-Translator: Francisco Galaso <franciscogalaso@rising-arrow.com>\n"
 "Language-Team: none\n"
@@ -38,7 +38,7 @@ msgstr "Quit"
 msgid "(sin título)"
 msgstr "(no title)"
 
-#: src/rising_today/api/google_mail.py:68
+#: src/rising_today/api/google_mail.py:68 src/rising_today/api/imap_mail.py:97
 msgid "(sin asunto)"
 msgstr "(no subject)"
 
@@ -99,12 +99,12 @@ msgstr "Could not load your schedule, retrying..."
 msgid "Sin proveedor de calendario configurado."
 msgstr "No calendar provider set up."
 
-#: src/rising_today/modules/calendar.py:36 src/rising_today/modules/mail.py:50
+#: src/rising_today/modules/calendar.py:36 src/rising_today/modules/mail.py:92
 #: src/rising_today/modules/tasks.py:38
 msgid "La sesión de Google venció, reconectá."
 msgstr "Your Google session expired, please reconnect."
 
-#: src/rising_today/modules/calendar.py:42 src/rising_today/ui/window.py:471
+#: src/rising_today/modules/calendar.py:42 src/rising_today/ui/window.py:483
 msgid "Sin citas para hoy."
 msgstr "No events today."
 
@@ -112,38 +112,46 @@ msgstr "No events today."
 msgid "%A, %d de %B"
 msgstr "%A, %B %d"
 
-#: src/rising_today/modules/mail.py:13
+#: src/rising_today/modules/mail.py:20
 msgid "No tenés correos nuevos hoy."
 msgstr "You have no new emails today."
 
-#: src/rising_today/modules/mail.py:15
+#: src/rising_today/modules/mail.py:22
 msgid "Tenés 1 correo nuevo hoy"
 msgstr "You have 1 new email today"
 
-#: src/rising_today/modules/mail.py:17
+#: src/rising_today/modules/mail.py:24
 #, python-brace-format
 msgid "Tenés más de {0} correos nuevos hoy"
 msgstr "You have more than {0} new emails today"
 
-#: src/rising_today/modules/mail.py:18
+#: src/rising_today/modules/mail.py:25
 #, python-brace-format
 msgid "Tenés {0} correos nuevos hoy"
 msgstr "You have {0} new emails today"
 
-#: src/rising_today/modules/mail.py:38
-msgid "No se pudo cargar el correo, reintentando..."
-msgstr "Could not load your mail, retrying..."
-
-#: src/rising_today/modules/mail.py:42 src/rising_today/modules/mail.py:48
-msgid "Sin cuenta de correo configurada."
-msgstr "No email account set up."
-
-#: src/rising_today/modules/mail.py:56 src/rising_today/ui/window.py:566
+#: src/rising_today/modules/mail.py:31
 msgid "Sin correos nuevos."
 msgstr "No new emails."
 
-#: src/rising_today/modules/news.py:122 src/rising_today/ui/window.py:931
-#: src/rising_today/ui/window.py:933
+#: src/rising_today/modules/mail.py:67
+msgid "Sin cuenta de correo configurada."
+msgstr "No email account set up."
+
+#: src/rising_today/modules/mail.py:76
+msgid "No se pudo cargar el correo, reintentando..."
+msgstr "Could not load your mail, retrying..."
+
+#: src/rising_today/modules/mail.py:120
+msgid "Falta la contraseña: volvé a cargar la cuenta."
+msgstr "Password missing: add the account again."
+
+#: src/rising_today/modules/mail.py:128 src/rising_today/ui/imap_dialog.py:75
+msgid "El servidor rechazó el usuario o la contraseña."
+msgstr "The server rejected the username or password."
+
+#: src/rising_today/modules/news.py:122 src/rising_today/ui/imap_dialog.py:77
+#: src/rising_today/ui/window.py:969 src/rising_today/ui/window.py:971
 #, python-brace-format
 msgid "No se pudo conectar: {0}"
 msgstr "Could not connect: {0}"
@@ -303,173 +311,238 @@ msgstr "Quiet night, rest well."
 msgid "Buen día para tus planes de hoy."
 msgstr "A good day for your plans."
 
-#: src/rising_today/ui/window.py:44
+#: src/rising_today/ui/imap_dialog.py:20 src/rising_today/ui/window.py:320
+msgid "Cuenta IMAP"
+msgstr "IMAP account"
+
+#: src/rising_today/ui/imap_dialog.py:35
+msgid "Servidor IMAP"
+msgstr "IMAP server"
+
+#: src/rising_today/ui/imap_dialog.py:36
+msgid "Puerto (SSL)"
+msgstr "Port (SSL)"
+
+#: src/rising_today/ui/imap_dialog.py:37
+msgid "Usuario"
+msgstr "Username"
+
+#: src/rising_today/ui/imap_dialog.py:38
+msgid "Contraseña"
+msgstr "Password"
+
+#: src/rising_today/ui/imap_dialog.py:40
+msgid "Webmail (opcional)"
+msgstr "Webmail (optional)"
+
+#: src/rising_today/ui/imap_dialog.py:48
+msgid "Probar y guardar"
+msgstr "Test and save"
+
+#: src/rising_today/ui/imap_dialog.py:49
+msgid "Quitar cuenta"
+msgstr "Remove account"
+
+#: src/rising_today/ui/imap_dialog.py:79
+#, python-brace-format
+msgid "No se pudo guardar: {0}"
+msgstr "Could not save: {0}"
+
+#: src/rising_today/ui/imap_dialog.py:95
+msgid "Completá todos los campos."
+msgstr "Fill in all the fields."
+
+#: src/rising_today/ui/imap_dialog.py:98
+msgid "El puerto no es válido."
+msgstr "The port is not valid."
+
+#: src/rising_today/ui/imap_dialog.py:105
+msgid "Probando conexión..."
+msgstr "Testing connection..."
+
+#: src/rising_today/ui/imap_dialog.py:106
+msgid "Cuenta guardada."
+msgstr "Account saved."
+
+#: src/rising_today/ui/imap_dialog.py:113
+msgid "Cuenta quitada."
+msgstr "Account removed."
+
+#: src/rising_today/ui/window.py:45
 msgid "Rising Today"
 msgstr "Rising Today"
 
-#: src/rising_today/ui/window.py:77
+#: src/rising_today/ui/window.py:78
 msgid "Ahora"
 msgstr "Now"
 
-#: src/rising_today/ui/window.py:78
+#: src/rising_today/ui/window.py:79
 msgid "Clima"
 msgstr "Weather"
 
-#: src/rising_today/ui/window.py:79
+#: src/rising_today/ui/window.py:80
 msgid "Mi agenda"
 msgstr "My schedule"
 
-#: src/rising_today/ui/window.py:80
+#: src/rising_today/ui/window.py:81
 msgid "Mis aplicaciones favoritas"
 msgstr "My favorite apps"
 
-#: src/rising_today/ui/window.py:81
+#: src/rising_today/ui/window.py:82
 msgid "Noticias"
 msgstr "News"
 
-#: src/rising_today/ui/window.py:82
+#: src/rising_today/ui/window.py:83
 msgid "Correo"
 msgstr "Mail"
 
-#: src/rising_today/ui/window.py:83
+#: src/rising_today/ui/window.py:84
 msgid "Notas personales"
 msgstr "Personal notes"
 
-#: src/rising_today/ui/window.py:214
+#: src/rising_today/ui/window.py:215
 msgid "Cargando clima..."
 msgstr "Loading weather..."
 
-#: src/rising_today/ui/window.py:245 src/rising_today/ui/window.py:376
+#: src/rising_today/ui/window.py:246 src/rising_today/ui/window.py:388
 msgid "Cambiar ubicación"
 msgstr "Change location"
 
-#: src/rising_today/ui/window.py:247 src/rising_today/ui/window.py:466
-#: src/rising_today/ui/window.py:530 src/rising_today/ui/window.py:556
-#: src/rising_today/ui/window.py:610
+#: src/rising_today/ui/window.py:248 src/rising_today/ui/window.py:478
+#: src/rising_today/ui/window.py:542 src/rising_today/ui/window.py:584
+#: src/rising_today/ui/window.py:645
 msgid "No se pudo actualizar, reintentando..."
 msgstr "Could not update, retrying..."
 
-#: src/rising_today/ui/window.py:260
+#: src/rising_today/ui/window.py:261
 msgid "+ Agregar lanzador"
 msgstr "+ Add launcher"
 
-#: src/rising_today/ui/window.py:266
+#: src/rising_today/ui/window.py:267
 msgid "Cargando citas..."
 msgstr "Loading events..."
 
-#: src/rising_today/ui/window.py:269 src/rising_today/ui/window.py:298
-#: src/rising_today/ui/window.py:891 src/rising_today/ui/window.py:929
+#: src/rising_today/ui/window.py:270 src/rising_today/ui/window.py:299
+#: src/rising_today/ui/window.py:929 src/rising_today/ui/window.py:967
 msgid "Conectar Google"
 msgstr "Connect Google"
 
-#: src/rising_today/ui/window.py:274
+#: src/rising_today/ui/window.py:275
 msgid "Mis tareas"
 msgstr "My tasks"
 
-#: src/rising_today/ui/window.py:276
+#: src/rising_today/ui/window.py:277
 msgid "Cargando tareas..."
 msgstr "Loading tasks..."
 
-#: src/rising_today/ui/window.py:291 src/rising_today/ui/window.py:653
+#: src/rising_today/ui/window.py:292 src/rising_today/ui/window.py:691
 msgid "Fuentes RSS"
 msgstr "RSS feeds"
 
-#: src/rising_today/ui/window.py:303
+#: src/rising_today/ui/window.py:304
 msgid "Cargando correo..."
 msgstr "Loading mail..."
 
-#: src/rising_today/ui/window.py:304
+#: src/rising_today/ui/window.py:305
 msgid "Abrir cliente de correo"
 msgstr "Open mail client"
 
-#: src/rising_today/ui/window.py:315
+#: src/rising_today/ui/window.py:327
 msgid "Nueva nota..."
 msgstr "New note..."
 
-#: src/rising_today/ui/window.py:387
+#: src/rising_today/ui/window.py:399
 msgid "Nombre de tu ciudad..."
 msgstr "Your city name..."
 
-#: src/rising_today/ui/window.py:389 src/rising_today/ui/window.py:429
+#: src/rising_today/ui/window.py:401 src/rising_today/ui/window.py:441
 msgid "Buscar"
 msgstr "Search"
 
-#: src/rising_today/ui/window.py:410
+#: src/rising_today/ui/window.py:422
 msgid "Buscando..."
 msgstr "Searching..."
 
-#: src/rising_today/ui/window.py:433
+#: src/rising_today/ui/window.py:445
 msgid "No se encontraron resultados."
 msgstr "No results found."
 
-#: src/rising_today/ui/window.py:503
+#: src/rising_today/ui/window.py:515
 msgid "Todo el día"
 msgstr "All day"
 
-#: src/rising_today/ui/window.py:535
+#: src/rising_today/ui/window.py:547
 msgid "Sin tareas para hoy."
 msgstr "No tasks for today."
 
-#: src/rising_today/ui/window.py:597
+#: src/rising_today/ui/window.py:620
+msgid "No hay un cliente de correo ni un webmail configurado."
+msgstr "No mail client or webmail is set up."
+
+#: src/rising_today/ui/window.py:632
 msgid "No se encontró un cliente de correo instalado/configurado."
 msgstr "No mail client installed or set up."
 
-#: src/rising_today/ui/window.py:615
+#: src/rising_today/ui/window.py:650
 msgid "Sin noticias por ahora."
 msgstr "No news for now."
 
-#: src/rising_today/ui/window.py:663
+#: src/rising_today/ui/window.py:701
 msgid "Fuentes actuales:"
 msgstr "Current feeds:"
 
-#: src/rising_today/ui/window.py:672
+#: src/rising_today/ui/window.py:710
 msgid "URL del feed RSS..."
 msgstr "RSS feed URL..."
 
-#: src/rising_today/ui/window.py:674 src/rising_today/ui/window.py:732
-#: src/rising_today/ui/window.py:737
+#: src/rising_today/ui/window.py:712 src/rising_today/ui/window.py:770
+#: src/rising_today/ui/window.py:775
 msgid "Agregar"
 msgstr "Add"
 
-#: src/rising_today/ui/window.py:702
+#: src/rising_today/ui/window.py:740
 msgid "Validando..."
 msgstr "Checking..."
 
-#: src/rising_today/ui/window.py:815
+#: src/rising_today/ui/window.py:853
 msgid "Agregar lanzador"
 msgstr "Add launcher"
 
-#: src/rising_today/ui/window.py:826
+#: src/rising_today/ui/window.py:864
 msgid "Buscar aplicación..."
 msgstr "Search apps..."
 
-#: src/rising_today/ui/window.py:865
+#: src/rising_today/ui/window.py:903
 msgid "¿Desconectar tu cuenta de Google?"
 msgstr "Disconnect your Google account?"
 
-#: src/rising_today/ui/window.py:866
+#: src/rising_today/ui/window.py:904
 msgid ""
 "Se revocará el permiso y se quitarán tu agenda, tareas y correo del panel."
-msgstr "Access will be revoked and your calendar, tasks and email will be removed from the panel."
+msgstr ""
+"Access will be revoked and your calendar, tasks and email will be removed "
+"from the panel."
 
-#: src/rising_today/ui/window.py:868
+#: src/rising_today/ui/window.py:906
 msgid "Cancelar"
 msgstr "Cancel"
 
-#: src/rising_today/ui/window.py:868
+#: src/rising_today/ui/window.py:906
 msgid "Desconectar"
 msgstr "Disconnect"
 
-#: src/rising_today/ui/window.py:898
+#: src/rising_today/ui/window.py:936
 msgid ""
 "La sesión se borró de este equipo, pero no se pudo revocar el permiso en "
 "Google. Podés quitarlo desde tu cuenta de Google."
-msgstr "The session was deleted from this computer, but access could not be revoked at Google. You can remove it from your Google Account."
+msgstr ""
+"The session was deleted from this computer, but access could not be revoked "
+"at Google. You can remove it from your Google Account."
 
-#: src/rising_today/ui/window.py:907
+#: src/rising_today/ui/window.py:945
 msgid "Abriendo navegador..."
 msgstr "Opening browser..."
 
-#: src/rising_today/ui/window.py:923
+#: src/rising_today/ui/window.py:961
 msgid "Conectado ✓"
 msgstr "Connected ✓"
