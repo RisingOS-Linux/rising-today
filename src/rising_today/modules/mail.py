@@ -48,7 +48,7 @@ class MailModule(BaseModule):
     """
 
     name = "mail"
-    refresh_interval = 900
+    refresh_interval = 300
 
     def __init__(self, on_update):
         super().__init__(on_update)
